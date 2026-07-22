@@ -1,0 +1,50 @@
+# Operating-system and editor files
+.DS_Store
+Thumbs.db
+*.asv
+*.autosave
+*.swp
+*.swo
+*~
+
+# Logs, caches, and temporary files
+*.log
+*.tmp
+*.temp
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+node_modules/
+
+# MATLAB generated output
+slprj/
+codegen/
+*.mex*
+*.mlappinstall
+
+# Local datasets, trained weights, and generated experiment output
+/datasets/*
+!/datasets/.gitkeep
+/models/*
+!/models/.gitkeep
+/results/*
+!/results/.gitkeep
+
+# Locally generated report/build artifacts
+/assignment1_report_artifacts/
+*.inspect.ndjson
+
+# Archives and separately distributed binary assets
+*.zip
+*.rar
+*.7z
+*.tar
+*.tar.gz
+*.caffemodel
+
+# Local course source material and unrelated assignment workspaces
+/*.pdf
+/Assignment 2/
+/Assignment 3/
+
