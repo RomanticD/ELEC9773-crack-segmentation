@@ -18,7 +18,7 @@
 - Add markdown documentation and visual artifacts.
 - Train and evaluate full DeepCrack and CRACK500 U-Net models.
 - Add full split classical and U-Net evaluation scripts.
-- Add throughput and crack geometry metrics for skeleton length, width, branch points, endpoints, and component orientation.
+- Add elapsed-time and crack geometry metrics for skeleton length, width, branch points, endpoints, and component orientation.
 - Add classical scale normalization at `[480 640]` and rerun full classical benchmarks.
 - Add synchronized deep learning data augmentation and train a full augmented CRACK500 U-Net.
 - Add CRACK500 to DeepCrack zero-shot transfer evaluation for baseline and augmented U-Net models.

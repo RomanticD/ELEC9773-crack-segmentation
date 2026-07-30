@@ -19,7 +19,7 @@ The batch experiment runners write these outputs:
 
 | Artifact | Contents |
 |---|---|
-| `metrics.csv` | Per-image segmentation, throughput, and aggregate geometry metrics. |
+| `metrics.csv` | Per-image segmentation, elapsed time, and aggregate geometry metrics. |
 | `summary.csv` | Mean, standard deviation, and median for each metric. |
 | `geometry_components.csv` | Per-component length, width, orientation, branch-point count, and endpoint count. |
 
@@ -27,7 +27,7 @@ The batch experiment runners write these outputs:
 
 | Metric | Meaning |
 |---|---|
-| `FramesPerSecond` | Per-image processing throughput, computed as `1 / ElapsedSeconds`. |
+| `ElapsedSeconds` | Per-image segmentation runtime in seconds. |
 | `CrackAreaPixels` | Number of foreground pixels in the predicted mask. |
 | `CrackDensity` | Fraction of image pixels predicted as crack. |
 | `SkeletonLengthPixels` | Number of pixels in the pruned skeleton. |

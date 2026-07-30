@@ -44,7 +44,6 @@ for i = 1:height(samples)
     row.ImagePath = samples.ImagePath(i);
     row.MaskPath = samples.MaskPath(i);
     row.ElapsedSeconds = elapsedSeconds;
-    row.FramesPerSecond = 1 ./ max(elapsedSeconds, eps);
     metricRows{i} = movevars(row, ["Dataset", "Id", "Split", "ImagePath", ...
         "MaskPath"], "Before", 1);
     componentRows{i} = addComponentMetadata(components, samples, i, "U-Net");

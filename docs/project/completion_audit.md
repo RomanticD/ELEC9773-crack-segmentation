@@ -17,7 +17,7 @@ This audit checks the MATLAB project implementation against the technical projec
 | CRACK500 primary benchmark | Full CRACK500 classical, baseline U-Net, and augmented U-Net runs in `evaluation_policy.md` | Complete |
 | DeepCrack/CFD cross-dataset evaluation | Full DeepCrack, CFD, and CRACK500-to-DeepCrack transfer results in `comparison.md` and `generalization.md` | Complete |
 | Pixel metrics | `crack.evaluateMask`; precision, recall, F1, IoU in all `summary.csv` files | Complete |
-| Throughput | `ElapsedSeconds` and `FramesPerSecond` in batch metrics; summarized in `inspection_metrics.md` | Complete |
+| Runtime record | `ElapsedSeconds` in batch metrics; summarized in `inspection_metrics.md` | Complete |
 | Inspection geometry | length, width, density, branch points, endpoints, orientation via `crack.quantifyCracks` | Complete |
 | GUI/dashboard | `apps/CrackSegmentationApp.m`, `dashboard.md`; supports dataset browsing, single-image upload, folder batch upload, classical/U-Net toggling, metrics, and export | Complete |
 | Markdown documentation and figures | `docs/project/*.md`, `docs/figures/*.png` | Complete |

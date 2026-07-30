@@ -16,6 +16,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 node_modules/
+/tmp/
 
 # MATLAB generated output
 slprj/
@@ -47,4 +48,3 @@ codegen/
 /*.pdf
 /Assignment 2/
 /Assignment 3/
-

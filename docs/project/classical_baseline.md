@@ -76,10 +76,10 @@ Parameters selected on the complete validation set:
 
 Held-out full-image test result:
 
-| Configuration | Images | Precision | Recall | F1 | IoU | FPS |
-|---|---:|---:|---:|---:|---:|---:|
-| Legacy defaults | 200 | 0.2336 | 0.7323 | 0.3230 | 0.2044 | 16.59 |
-| Validation-selected, orientation-preserving | 200 | 0.5021 | 0.6372 | 0.5262 | 0.3714 | 13.65 |
+| Configuration | Images | Precision | Recall | F1 | IoU |
+|---|---:|---:|---:|---:|---:|
+| Legacy defaults | 200 | 0.2336 | 0.7323 | 0.3230 | 0.2044 |
+| Validation-selected, orientation-preserving | 200 | 0.5021 | 0.6372 | 0.5262 | 0.3714 |
 
 The optimized pipeline improves mean F1 by 0.2032 absolute (62.9% relative)
 and mean IoU by 0.1669 absolute. The final reproducible run is
@@ -100,11 +100,11 @@ results/classical/CFD_canny_20260630_091904
 results/classical/CFD_otsu_20260630_091922
 ```
 
-| Method | Precision | Recall | F1 | IoU | FPS |
-|---|---:|---:|---:|---:|---:|
-| Sauvola | 0.4448 | 0.6726 | 0.5182 | 0.3605 | 20.21 |
-| Canny | 0.0142 | 0.0674 | 0.0221 | 0.0112 | 17.83 |
-| Global Otsu | 0.0396 | 0.9289 | 0.0740 | 0.0394 | 19.31 |
+| Method | Precision | Recall | F1 | IoU |
+|---|---:|---:|---:|---:|
+| Sauvola | 0.4448 | 0.6726 | 0.5182 | 0.3605 |
+| Canny | 0.0142 | 0.0674 | 0.0221 | 0.0112 |
+| Global Otsu | 0.0396 | 0.9289 | 0.0740 | 0.0394 |
 
 ![Classical method comparison](../figures/classical_cfd_method_comparison.png)
 

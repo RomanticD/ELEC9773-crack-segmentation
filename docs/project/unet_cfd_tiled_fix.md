@@ -40,9 +40,9 @@ run("scripts/tuneUnetCfdTiled.m")
 
 Best full-split setting:
 
-| Model | Inference | Threshold | Precision | Recall | F1 | IoU | FPS |
-|---|---|---:|---:|---:|---:|---:|---:|
-| CRACK500 augmented U-Net | tiled | 0.20 | 0.5197 | 0.6669 | 0.5346 | 0.3878 | 1.24 |
+| Model | Inference | Threshold | Precision | Recall | F1 | IoU |
+|---|---|---:|---:|---:|---:|---:|
+| CRACK500 augmented U-Net | tiled | 0.20 | 0.5197 | 0.6669 | 0.5346 | 0.3878 |
 
 The formal full CFD run is saved at:
 

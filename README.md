@@ -10,7 +10,7 @@ A reproducible MATLAB project for detecting, segmenting, and measuring pavement 
 - U-Net training, inference, threshold tuning, and cross-dataset evaluation.
 - Synchronous geometric and photometric augmentation for image/mask pairs.
 - Tiled inference for high-resolution CFD and uploaded images, avoiding thin-crack loss caused by whole-image resizing.
-- Precision, recall, F1, IoU, crack geometry, topology, and throughput reporting.
+- Precision, recall, F1, IoU, crack geometry, topology, and elapsed-time reporting.
 - MATLAB desktop app for browsing datasets, importing images or folders, comparing methods, tuning thresholds, and exporting review figures.
 
 ## Requirements

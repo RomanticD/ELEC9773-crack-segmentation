@@ -14,7 +14,7 @@ This folder records implementation decisions, dataset observations, visual revie
 - Augmented CRACK500 to DeepCrack zero-shot transfer reaches mean F1 0.6156 and mean IoU 0.4820 on all 237 DeepCrack test images.
 - CRACK500 classical baseline reaches mean F1 0.3828 and mean IoU 0.2550 on all 1124 test images.
 - Classical processing uses scale normalization at `[480 640]` before restoring masks to original size for evaluation.
-- Batch experiments now export throughput and crack geometry metrics, including skeleton length, mean width, branch points, endpoints, and dominant orientation.
+- Batch experiments now export elapsed time and crack geometry metrics, including skeleton length, mean width, branch points, endpoints, and dominant orientation.
 - A programmatic GUI launches, auto-loads selected CFD/DeepCrack/CRACK500 samples, supports single-image and folder batch upload, and uses dataset-aware U-Net defaults.
 - Unit tests pass in a fresh MATLAB batch process.
 

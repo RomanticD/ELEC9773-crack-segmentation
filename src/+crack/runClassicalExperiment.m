@@ -64,7 +64,6 @@ for i = 1:height(samples)
     row.ImagePath = samples.ImagePath(i);
     row.MaskPath = samples.MaskPath(i);
     row.ElapsedSeconds = elapsedSeconds(i);
-    row.FramesPerSecond = 1 ./ max(elapsedSeconds(i), eps);
     row.UsedFallback = result.UsedFallback;
     row.ScaleNormalization = result.ScaleDetails.Enabled;
     row.OriginalHeight = result.ScaleDetails.OriginalSize(1);

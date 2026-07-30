@@ -133,7 +133,7 @@ run("scripts/runTests.m")
 The current tests cover dataset pairing, metric calculation, and the classical segmentation smoke path.
 
 See `docs/project/evaluation_policy.md` for the quick-iteration versus full-evaluation rule.
-See `docs/project/inspection_metrics.md` for crack length, width, skeleton topology, and throughput outputs.
+See `docs/project/inspection_metrics.md` for crack length, width, skeleton topology, and elapsed-time outputs.
 See `docs/project/scale_normalization.md` for the classical common-working-resolution settings.
 See `docs/project/generalization.md` for data augmentation and zero-shot transfer results.
 See `docs/project/dashboard.md` for GUI controls and upload workflows.
