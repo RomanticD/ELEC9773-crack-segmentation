@@ -23,6 +23,7 @@ classdef CrackSegmentationApp < handle
         ClassicalAxes
         DeepAxes
         OverlayAxes
+        ComparisonAxes
 
         Config
         Samples table
@@ -34,6 +35,10 @@ classdef CrackSegmentationApp < handle
         CustomResult
         DisplayedDeepResult
         DisplayedDeepMethod string = ""
+        ClassicalElapsedSeconds double = NaN
+        BuiltInElapsedSeconds double = NaN
+        CustomElapsedSeconds double = NaN
+        DisplayedDeepElapsedSeconds double = NaN
         ActiveMethod string = ""
         DeepModelPath string = ""
         DeepNet
@@ -190,7 +195,9 @@ classdef CrackSegmentationApp < handle
             app.CurrentMetricRows = emptyMetricRows();
             app.MetricsTable = uitable(app.ControlGrid, ...
                 Data=emptyMetricRows(), ...
-                ColumnWidth={145, "2x", 85, 85, 85, 85, 85, "1x"});
+                ColumnName={"Scope", "Method", "Threshold", "Precision", "Recall", ...
+                "F1", "IoU", "Runtime (ms)", "Selection"}, ...
+                ColumnWidth={140, "2x", 80, 80, 80, 80, 80, 100, "1x"});
             app.MetricsTable.Layout.Row = 3;
             app.MetricsTable.Layout.Column = [1 15];
 
@@ -223,8 +230,13 @@ classdef CrackSegmentationApp < handle
 
             app.OverlayAxes = uiaxes(axesGrid);
             app.OverlayAxes.Layout.Row = 2;
-            app.OverlayAxes.Layout.Column = [2 3];
+            app.OverlayAxes.Layout.Column = 2;
             title(app.OverlayAxes, "Overlay");
+
+            app.ComparisonAxes = uiaxes(axesGrid);
+            app.ComparisonAxes.Layout.Row = 2;
+            app.ComparisonAxes.Layout.Column = 3;
+            title(app.ComparisonAxes, "Classical vs U-Net");
 
         end
 
@@ -310,6 +322,10 @@ classdef CrackSegmentationApp < handle
             app.CustomResult = [];
             app.DisplayedDeepResult = [];
             app.DisplayedDeepMethod = "";
+            app.ClassicalElapsedSeconds = NaN;
+            app.BuiltInElapsedSeconds = NaN;
+            app.CustomElapsedSeconds = NaN;
+            app.DisplayedDeepElapsedSeconds = NaN;
             setActiveMethod(app, "");
             app.BuiltInThreshold = app.BuiltInModelThreshold;
             syncCustomModelDefaults(app);
@@ -321,6 +337,7 @@ classdef CrackSegmentationApp < handle
             cla(app.ClassicalAxes);
             cla(app.DeepAxes);
             cla(app.OverlayAxes);
+            showComparison(app);
             title(app.ClassicalAxes, "Classical");
             title(app.DeepAxes, "U-Net");
             updateMetrics(app);
@@ -391,17 +408,22 @@ classdef CrackSegmentationApp < handle
         function runClassical(app)
             setStatus(app, "Running classical segmentation");
             drawnow;
+            tic;
             app.ClassicalResult = crack.segmentClassical(app.CurrentImage, app.Config);
+            app.ClassicalElapsedSeconds = toc;
             imshow(app.ClassicalResult.Mask, Parent=app.ClassicalAxes);
             title(app.ClassicalAxes, "Classical Mask");
             imshow(crack.overlayMask(app.CurrentImage, app.ClassicalResult.Mask), ...
                 Parent=app.OverlayAxes);
             title(app.OverlayAxes, "Classical Overlay");
+            showComparison(app);
             setActiveMethod(app, "Classical");
             app.CurrentMetricRows = removeMetricRows(app.CurrentMetricRows, "Classical");
             updateMetrics(app);
             updateEvaluateButton(app);
-            setStatus(app, "Classical segmentation complete. Press Eval Classical to add its metrics.");
+            setStatus(app, sprintf( ...
+                "Classical segmentation complete in %.1f ms. Press Eval Classical to add its metrics.", ...
+                1000 * app.ClassicalElapsedSeconds));
         end
 
         function loadCustomModel(app)
@@ -446,7 +468,10 @@ classdef CrackSegmentationApp < handle
             setStatus(app, "Running the built-in U-Net");
             drawnow;
             try
+                tic;
                 app.DeepResult = crack.segmentDeepLearning(app.CurrentImage, app.DeepNet, cfg);
+                waitForGpuCompletion(app);
+                app.BuiltInElapsedSeconds = toc;
             catch exception
                 setStatus(app, "Built-in U-Net inference failed: " + string(exception.message));
                 uialert(app.UIFigure, exception.message, "Built-in U-Net failed");
@@ -454,6 +479,7 @@ classdef CrackSegmentationApp < handle
             end
             app.DisplayedDeepResult = app.DeepResult;
             app.DisplayedDeepMethod = methodName;
+            app.DisplayedDeepElapsedSeconds = app.BuiltInElapsedSeconds;
             setActiveMethod(app, methodName);
             showDeepResult(app, app.DeepResult, methodName);
             app.CurrentMetricRows = removeMetricRows(app.CurrentMetricRows, methodName);
@@ -461,8 +487,8 @@ classdef CrackSegmentationApp < handle
             updateEvaluateButton(app);
             [~, modelName] = fileparts(app.DeepModelPath);
             setStatus(app, sprintf( ...
-                "Built-in U-Net complete using %s (preview threshold %.2f, %s). Press Eval Built-in for its threshold sweep.", ...
-                char(modelName), threshold, char(app.BuiltInInferenceMode)));
+                "Built-in U-Net complete in %.1f ms using %s (preview threshold %.2f, %s). Press Eval Built-in for its threshold sweep.", ...
+                1000 * app.BuiltInElapsedSeconds, char(modelName), threshold, char(app.BuiltInInferenceMode)));
         end
 
         function runCustomModel(app)
@@ -480,7 +506,10 @@ classdef CrackSegmentationApp < handle
             setStatus(app, "Running " + methodName);
             drawnow;
             try
+                tic;
                 app.CustomResult = crack.segmentDeepLearning(app.CurrentImage, app.CustomNet, cfg);
+                waitForGpuCompletion(app);
+                app.CustomElapsedSeconds = toc;
             catch exception
                 setStatus(app, "Custom model inference failed: " + string(exception.message));
                 uialert(app.UIFigure, exception.message, "Custom model failed");
@@ -488,14 +517,15 @@ classdef CrackSegmentationApp < handle
             end
             app.DisplayedDeepResult = app.CustomResult;
             app.DisplayedDeepMethod = methodName;
+            app.DisplayedDeepElapsedSeconds = app.CustomElapsedSeconds;
             setActiveMethod(app, methodName);
             showDeepResult(app, app.CustomResult, methodName);
             app.CurrentMetricRows = removeMetricRowsByPrefix(app.CurrentMetricRows, "Custom: ");
             updateMetrics(app);
             updateEvaluateButton(app);
             setStatus(app, sprintf( ...
-                "%s complete (preview threshold %.2f, %s). Press Eval Custom for its threshold sweep.", ...
-                char(methodName), threshold, char(app.CustomInferenceMode)));
+                "%s complete in %.1f ms (preview threshold %.2f, %s). Press Eval Custom for its threshold sweep.", ...
+                char(methodName), 1000 * app.CustomElapsedSeconds, threshold, char(app.CustomInferenceMode)));
         end
 
         function evaluateCurrentSample(app)
@@ -507,7 +537,7 @@ classdef CrackSegmentationApp < handle
             if methodName == "Classical" && ~isempty(app.ClassicalResult)
                 metrics = crack.evaluateMask(app.ClassicalResult.Mask, app.CurrentTruth);
                 methodRows = metricRow("Current sample", "Classical", NaN, ...
-                    metrics, "Single result");
+                    metrics, app.ClassicalElapsedSeconds, "Single result");
                 app.CurrentMetricRows = removeMetricRows(app.CurrentMetricRows, methodName);
             elseif methodName == "Built-in U-Net" && ~isempty(app.DeepResult)
                 thresholds = crack.evaluationThresholds( ...
@@ -515,7 +545,7 @@ classdef CrackSegmentationApp < handle
                 sweep = crack.evaluateThresholdSweep(app.DeepResult.CrackScore, ...
                     app.CurrentTruth, thresholds, ...
                     app.Config.DeepLearning.PostprocessMinArea);
-                methodRows = sweepMetricRows(methodName, sweep);
+                methodRows = sweepMetricRows(methodName, sweep, app.BuiltInElapsedSeconds);
                 bestThreshold = sweep.Threshold(sweep.IsBest);
                 app.DeepResult = applyScoreThreshold(app.DeepResult, bestThreshold(1), ...
                     app.Config.DeepLearning.PostprocessMinArea);
@@ -527,7 +557,7 @@ classdef CrackSegmentationApp < handle
                 sweep = crack.evaluateThresholdSweep(app.CustomResult.CrackScore, ...
                     app.CurrentTruth, thresholds, ...
                     app.Config.DeepLearning.PostprocessMinArea);
-                methodRows = sweepMetricRows(methodName, sweep);
+                methodRows = sweepMetricRows(methodName, sweep, app.CustomElapsedSeconds);
                 bestThreshold = sweep.Threshold(sweep.IsBest);
                 app.CustomResult = applyScoreThreshold(app.CustomResult, bestThreshold(1), ...
                     app.Config.DeepLearning.PostprocessMinArea);
@@ -569,10 +599,12 @@ classdef CrackSegmentationApp < handle
             end
 
             app.DisplayedDeepResult = [];
+            app.DisplayedDeepElapsedSeconds = NaN;
             cla(app.DeepAxes);
             cla(app.OverlayAxes);
             title(app.DeepAxes, "U-Net");
             title(app.OverlayAxes, "Overlay");
+            showComparison(app);
             updateMetrics(app);
             updateEvaluateButton(app);
             setStatus(app, sprintf( ...
@@ -612,10 +644,12 @@ classdef CrackSegmentationApp < handle
             if wasCustomDisplayed
                 app.DisplayedDeepResult = [];
                 app.DisplayedDeepMethod = "";
+                app.DisplayedDeepElapsedSeconds = NaN;
                 cla(app.DeepAxes);
                 cla(app.OverlayAxes);
                 title(app.DeepAxes, "U-Net");
                 title(app.OverlayAxes, "Overlay");
+                showComparison(app);
                 app.ThresholdField.Value = threshold;
             elseif strlength(app.DisplayedDeepMethod) == 0
                 app.ThresholdField.Value = threshold;
@@ -684,15 +718,60 @@ classdef CrackSegmentationApp < handle
             imshow(crack.overlayMask(app.CurrentImage, result.Mask, [0 0.35 1], 0.45), ...
                 Parent=app.OverlayAxes);
             title(app.OverlayAxes, methodName + " Overlay", Interpreter="none");
+            showComparison(app);
+        end
+
+        function showComparison(app)
+            %showComparison Draw a direct per-image Classical/U-Net metric comparison.
+            cla(app.ComparisonAxes);
+            if isempty(app.CurrentTruth)
+                showComparisonMessage(app, "No ground truth" + newline + "comparison unavailable");
+                return
+            end
+            if isempty(app.ClassicalResult) || isempty(app.DisplayedDeepResult)
+                showComparisonMessage(app, "Run Classical and" + newline + "a selected U-Net");
+                return
+            end
+
+            classicalMetrics = crack.evaluateMask(app.ClassicalResult.Mask, app.CurrentTruth);
+            deepMetrics = crack.evaluateMask(app.DisplayedDeepResult.Mask, app.CurrentTruth);
+            metricNames = categorical(["Precision", "Recall", "F1", "IoU"]);
+            values = [classicalMetrics.Precision, deepMetrics.Precision; ...
+                classicalMetrics.Recall, deepMetrics.Recall; ...
+                classicalMetrics.F1, deepMetrics.F1; ...
+                classicalMetrics.IoU, deepMetrics.IoU];
+
+            axis(app.ComparisonAxes, "on");
+            handles = bar(app.ComparisonAxes, metricNames, values, "grouped");
+            ylim(app.ComparisonAxes, [0 1]);
+            grid(app.ComparisonAxes, "on");
+            ylabel(app.ComparisonAxes, "Score");
+            classicalLabel = "Classical " + string(app.Config.Classical.Method);
+            legend(app.ComparisonAxes, handles, [classicalLabel, app.DisplayedDeepMethod], ...
+                Location="southoutside", Interpreter="none");
+            runtimeText = "Runtime: " + formatMilliseconds(app.ClassicalElapsedSeconds) + ...
+                " | " + formatMilliseconds(app.DisplayedDeepElapsedSeconds);
+            title(app.ComparisonAxes, {classicalLabel + " vs " + ...
+                app.DisplayedDeepMethod, runtimeText}, Interpreter="none");
+        end
+
+        function showComparisonMessage(app, message)
+            axis(app.ComparisonAxes, "off");
+            text(app.ComparisonAxes, 0.5, 0.5, message, ...
+                HorizontalAlignment="center", VerticalAlignment="middle", ...
+                FontWeight="bold");
+            title(app.ComparisonAxes, "Classical vs U-Net");
         end
 
         function refreshDisplayedDeepResult(app)
             if app.DisplayedDeepMethod == "Built-in U-Net" && ~isempty(app.DeepResult)
                 app.DisplayedDeepResult = app.DeepResult;
                 app.ThresholdField.Value = app.BuiltInThreshold;
+                app.DisplayedDeepElapsedSeconds = app.BuiltInElapsedSeconds;
             elseif startsWith(app.DisplayedDeepMethod, "Custom: ") && ~isempty(app.CustomResult)
                 app.DisplayedDeepResult = app.CustomResult;
                 app.ThresholdField.Value = app.CustomThreshold;
+                app.DisplayedDeepElapsedSeconds = app.CustomElapsedSeconds;
             else
                 return
             end
@@ -702,6 +781,17 @@ classdef CrackSegmentationApp < handle
         function updateMetrics(app)
             rows = [app.CurrentMetricRows; app.SavedModelMetricRows];
             app.MetricsTable.Data = crack.formatMetricTable(rows);
+        end
+
+        function waitForGpuCompletion(~)
+            %waitForGpuCompletion Include asynchronous GPU work in displayed runtime.
+            try
+                if gpuDeviceCount("available") > 0
+                    wait(gpuDevice);
+                end
+            catch
+                % CPU-only MATLAB installations do not need explicit synchronisation.
+            end
         end
 
         function syncCustomModelDefaults(app, resetThreshold)
@@ -836,19 +926,19 @@ end
 
 function rows = emptyMetricRows()
 rows = table(strings(0, 1), strings(0, 1), zeros(0, 1), zeros(0, 1), ...
-    zeros(0, 1), zeros(0, 1), zeros(0, 1), strings(0, 1), ...
+    zeros(0, 1), zeros(0, 1), zeros(0, 1), zeros(0, 1), strings(0, 1), ...
     'VariableNames', ["Scope", "Method", "Threshold", ...
-    "Precision", "Recall", "F1", "IoU", "Selection"]);
+    "Precision", "Recall", "F1", "IoU", "RuntimeSeconds", "Selection"]);
 end
 
-function row = metricRow(scope, name, threshold, metrics, selection)
+function row = metricRow(scope, name, threshold, metrics, runtimeSeconds, selection)
 row = table(string(scope), string(name), threshold, metrics.Precision, ...
-    metrics.Recall, metrics.F1, metrics.IoU, string(selection), ...
+    metrics.Recall, metrics.F1, metrics.IoU, runtimeSeconds, string(selection), ...
     'VariableNames', ["Scope", "Method", "Threshold", ...
-    "Precision", "Recall", "F1", "IoU", "Selection"]);
+    "Precision", "Recall", "F1", "IoU", "RuntimeSeconds", "Selection"]);
 end
 
-function rows = sweepMetricRows(methodName, sweep)
+function rows = sweepMetricRows(methodName, sweep, runtimeSeconds)
 rowCount = height(sweep);
 selection = strings(rowCount, 1);
 selectedRow = find(sweep.IsBest, 1);
@@ -861,9 +951,10 @@ else
 end
 rows = table(repmat("Current sweep*", rowCount, 1), ...
     repmat(string(methodName), rowCount, 1), sweep.Threshold, ...
-    sweep.Precision, sweep.Recall, sweep.F1, sweep.IoU, selection, ...
+    sweep.Precision, sweep.Recall, sweep.F1, sweep.IoU, ...
+    repmat(runtimeSeconds, rowCount, 1), selection, ...
     'VariableNames', ["Scope", "Method", "Threshold", ...
-    "Precision", "Recall", "F1", "IoU", "Selection"]);
+    "Precision", "Recall", "F1", "IoU", "RuntimeSeconds", "Selection"]);
 end
 
 function result = applyScoreThreshold(result, threshold, postprocessMinArea)
@@ -922,10 +1013,18 @@ method = repmat("Custom: " + string(modelName), rowCount, 1);
 selection = strings(rowCount, 1);
 selection(selectedRow) = "Saved—not current";
 rows = table(scope, method, double(thresholds(:)), double(precision(:)), ...
-    double(recall(:)), double(f1(:)), double(iou(:)), selection, ...
+    double(recall(:)), double(f1(:)), double(iou(:)), nan(rowCount, 1), selection, ...
     'VariableNames', ["Scope", "Method", "Threshold", ...
-    "Precision", "Recall", "F1", "IoU", "Selection"]);
+    "Precision", "Recall", "F1", "IoU", "RuntimeSeconds", "Selection"]);
 rows = [rows(selectedRow, :); rows((1:rowCount)' ~= selectedRow, :)];
+end
+
+function label = formatMilliseconds(runtimeSeconds)
+if ~isfinite(runtimeSeconds)
+    label = "runtime unavailable";
+else
+    label = sprintf("%.1f ms", 1000 * runtimeSeconds);
+end
 end
 
 function rows = removeMetricRows(rows, method)
