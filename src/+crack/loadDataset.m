@@ -1,4 +1,4 @@
-function samples = loadDataset(datasetName, rootFolder)
+function samples = loadDataset(datasetName, rootFolder, datasetVariant)
 %loadDataset Build a table of image/mask pairs for a supported dataset.
 
 if nargin < 1 || isempty(datasetName)
@@ -7,15 +7,28 @@ end
 if nargin < 2 || isempty(rootFolder)
     rootFolder = crack.projectRoot();
 end
+if nargin < 3 || isempty(datasetVariant)
+    datasetVariant = "crops";
+end
 
 datasetName = string(datasetName);
+datasetVariant = lower(string(datasetVariant));
 switch lower(datasetName)
     case "cfd"
         samples = loadCfd(rootFolder);
     case "deepcrack"
         samples = loadDeepCrack(rootFolder);
     case "crack500"
-        samples = loadCrack500(rootFolder);
+        switch datasetVariant
+            case "crops"
+                samples = loadCrack500Crops(rootFolder);
+            case "full"
+                samples = loadCrack500Full(rootFolder);
+            otherwise
+                error("crack:UnsupportedDatasetVariant", ...
+                    "Unsupported CRACK500 variant '%s'. Use crops or full.", ...
+                    datasetVariant);
+        end
     otherwise
         error("crack:UnsupportedDataset", ...
             "Unsupported dataset '%s'. Supported datasets are CFD, DeepCrack, and CRACK500.", datasetName);
@@ -26,7 +39,7 @@ samples = movevars(samples, "Dataset", "Before", 1);
 
 end
 
-function samples = loadCrack500(rootFolder)
+function samples = loadCrack500Crops(rootFolder)
 datasetRoot = fullfile(rootFolder, "datasets", "pavement crack datasets", "CRACK500");
 assert(isfolder(datasetRoot), "crack:DatasetNotFound", ...
     "CRACK500 dataset folder not found: %s", datasetRoot);
@@ -35,6 +48,44 @@ trainSamples = loadCrack500Split(datasetRoot, "train");
 valSamples = loadCrack500Split(datasetRoot, "val");
 testSamples = loadCrack500Split(datasetRoot, "test");
 samples = [trainSamples; valSamples; testSamples];
+end
+
+function samples = loadCrack500Full(rootFolder)
+datasetRoot = fullfile(rootFolder, "datasets", "pavement crack datasets", "CRACK500");
+assert(isfolder(datasetRoot), "crack:DatasetNotFound", ...
+    "CRACK500 dataset folder not found: %s", datasetRoot);
+
+validationSamples = loadCrack500FullSplit(datasetRoot, "val");
+testSamples = loadCrack500FullSplit(datasetRoot, "test");
+samples = [validationSamples; testSamples];
+end
+
+function samples = loadCrack500FullSplit(datasetRoot, splitName)
+imageDir = fullfile(datasetRoot, splitName + "data", splitName + "data");
+assert(isfolder(imageDir), "crack:DatasetNotFound", ...
+    "CRACK500 full-image %s folder not found: %s", splitName, imageDir);
+
+entries = dir(imageDir);
+entries = entries(~[entries.isdir]);
+entryNames = string({entries.name})';
+[~, ids, extensions] = fileparts(entryNames);
+isImage = ismember(lower(extensions), [".jpg", ".jpeg"]) & ...
+    ~endsWith(lower(ids), "_mask");
+entryNames = entryNames(isImage);
+ids = ids(isImage);
+
+[~, uniqueIndices] = unique(lower(ids), "stable");
+entryNames = entryNames(uniqueIndices);
+ids = ids(uniqueIndices);
+[ids, order] = sort(ids);
+entryNames = entryNames(order);
+
+imagePaths = fullfile(imageDir, entryNames);
+maskPaths = fullfile(imageDir, ids + "_mask.png");
+existsPair = isfile(imagePaths) & isfile(maskPaths);
+samples = table(ids(existsPair), imagePaths(existsPair), maskPaths(existsPair), ...
+    repmat(string(splitName), nnz(existsPair), 1), ...
+    'VariableNames', ["Id", "ImagePath", "MaskPath", "Split"]);
 end
 
 function samples = loadCrack500Split(datasetRoot, splitName)

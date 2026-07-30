@@ -6,7 +6,7 @@ A reproducible MATLAB project for detecting, segmenting, and measuring pavement 
 
 ## Highlights
 
-- Classical baseline using grayscale conversion, Gaussian smoothing, CLAHE, adaptive thresholding, morphology, skeletonisation, and pruning.
+- Classical baseline using orientation-preserving scale normalisation, Gaussian smoothing, CLAHE, adaptive thresholding, morphology, skeletonisation, and pruning.
 - U-Net training, inference, threshold tuning, and cross-dataset evaluation.
 - Synchronous geometric and photometric augmentation for image/mask pairs.
 - Tiled inference for high-resolution CFD and uploaded images, avoiding thin-crack loss caused by whole-image resizing.
@@ -98,6 +98,8 @@ datasets/
     │   ├── cfd_image/
     │   └── cfd_gt/
     └── CRACK500/
+        ├── valdata/
+        ├── testdata/
         ├── traincrop/
         ├── valcrop/
         └── testcrop/
@@ -129,7 +131,8 @@ The full suite includes dataset-discovery and desktop integration tests, so the 
 run("scripts/runClassicalBaseline.m")          % full CFD evaluation
 run("scripts/compareClassicalMethodsCfd.m")   % Sauvola, Canny, and Otsu
 run("scripts/runClassicalDeepCrackFull.m")
-run("scripts/runClassicalCrack500Full.m")
+run("scripts/tuneClassicalCrack500.m")       % 50 full validation images
+run("scripts/runClassicalCrack500Full.m")    % 200 full test images
 ```
 
 ### U-Net training and evaluation
@@ -170,4 +173,3 @@ CFD/CrackForest, DeepCrack, and CRACK500 are not relicensed by this repository. 
 ## Citation
 
 If this repository supports academic work, cite the original dataset and method papers listed in the dataset documentation and project notes. This repository contains an educational implementation and does not replace those citations.
-

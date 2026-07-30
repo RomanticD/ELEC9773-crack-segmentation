@@ -108,6 +108,8 @@ details.OriginalSize = originalSize;
 details.WorkingSize = originalSize;
 details.ResizeMethod = string(cfg.ResizeMethod);
 details.MaskResizeMethod = string(cfg.MaskResizeMethod);
+details.PreserveOrientation = logical(cfg.PreserveOrientation);
+details.OrientationAdjusted = false;
 details.Resized = false;
 details.UsedFallback = false;
 
@@ -117,6 +119,12 @@ if ~details.Enabled
 end
 
 targetSize = cfg.WorkingSize;
+originalIsPortrait = originalSize(1) > originalSize(2);
+targetIsPortrait = targetSize(1) > targetSize(2);
+if details.PreserveOrientation && originalIsPortrait ~= targetIsPortrait
+    targetSize = fliplr(targetSize);
+    details.OrientationAdjusted = true;
+end
 details.WorkingSize = targetSize;
 details.Resized = ~isequal(originalSize, targetSize);
 if ~details.Resized

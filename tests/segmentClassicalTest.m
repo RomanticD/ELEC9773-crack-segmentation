@@ -26,5 +26,17 @@ classdef segmentClassicalTest < matlab.unittest.TestCase
             testCase.verifyEqual(result.ScaleDetails.OriginalSize, [128 128]);
             testCase.verifyEqual(result.ScaleDetails.WorkingSize, [480 640]);
         end
+
+        function testPortraitInputPreservesWorkingOrientation(testCase)
+            cfg = crack.defaultConfig(fileparts(fileparts(mfilename("fullpath"))));
+            I = 0.65 .* ones(160, 96, 3);
+            I(20:140, 46:50, :) = 0.05;
+
+            result = crack.segmentClassical(I, cfg);
+
+            testCase.verifyEqual(result.ScaleDetails.WorkingSize, [640 480]);
+            testCase.verifyTrue(result.ScaleDetails.OrientationAdjusted);
+            testCase.verifySize(result.Mask, [160 96]);
+        end
     end
 end

@@ -42,5 +42,16 @@ classdef loadDatasetTest < matlab.unittest.TestCase
             testCase.verifyTrue(all(isfile(samples.ImagePath)));
             testCase.verifyTrue(all(isfile(samples.MaskPath)));
         end
+
+        function testCrack500FullImagePairsAreDiscovered(testCase)
+            projectRoot = fileparts(fileparts(mfilename("fullpath")));
+            samples = crack.loadDataset("CRACK500", projectRoot, "full");
+
+            testCase.verifyEqual(height(samples), 250);
+            testCase.verifyEqual(nnz(samples.Split == "val"), 50);
+            testCase.verifyEqual(nnz(samples.Split == "test"), 200);
+            testCase.verifyTrue(all(isfile(samples.ImagePath)));
+            testCase.verifyTrue(all(isfile(samples.MaskPath)));
+        end
     end
 end

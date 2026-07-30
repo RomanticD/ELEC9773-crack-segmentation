@@ -18,15 +18,32 @@ Full split review example:
 
 ![Full U-Net review](../figures/deepcrack_full_unet_trained_111212-1_review.png)
 
-## CRACK500 Full Test Split
+## CRACK500 Primary Full-Image Classical Benchmark
 
-The tuned classical baseline was evaluated on all 1124 CRACK500 test images.
+The project description names the original CRACK500 images as the primary
+benchmark. Classical parameters were selected on all 50 original validation
+images and evaluated once on all 200 original held-out test images.
+
+| Classical configuration | Images | Precision | Recall | F1 | IoU |
+|---|---:|---:|---:|---:|---:|
+| Legacy defaults | 200 | 0.2336 | 0.7323 | 0.3230 | 0.2044 |
+| Validation-selected, orientation-preserving | 200 | 0.5021 | 0.6372 | 0.5262 | 0.3714 |
+
+The optimized classical method gains 0.2032 absolute F1 and 0.1669 absolute
+IoU on the same held-out images. Its run folder is
+`results/classical/CRACK500_sauvola_full_20260730_202954`.
+
+## CRACK500 Crop-Level U-Net Checkpoint
+
+The existing U-Net runs use the 1124 derived test crops listed in `test.txt`.
+These values are retained as a separate checkpoint and are not directly mixed
+with the original-image classical table above.
 
 | Method | Precision | Recall | F1 | IoU | Run Folder |
 |---|---:|---:|---:|---:|---|
-| Classical Sauvola baseline | 0.4479 | 0.4002 | 0.3828 | 0.2550 | `results/classical/CRACK500_sauvola_20260630_080305` |
-| Full U-Net | 0.6350 | 0.6988 | 0.6149 | 0.4743 | `results/deep_learning/unet_CRACK500_20260630_001207` |
-| Augmented full U-Net | 0.6404 | 0.7016 | 0.6369 | 0.4922 | `results/deep_learning/unet_CRACK500_20260630_082852` |
+| Legacy crop-level classical | 0.4479 | 0.4002 | 0.3828 | 0.2550 | `results/classical/CRACK500_sauvola_20260630_080305` |
+| Full U-Net, crops | 0.6350 | 0.6988 | 0.6149 | 0.4743 | `results/deep_learning/unet_CRACK500_20260630_001207` |
+| Augmented full U-Net, crops | 0.6404 | 0.7016 | 0.6369 | 0.4922 | `results/deep_learning/unet_CRACK500_20260630_082852` |
 
 ![CRACK500 full comparison](../figures/crack500_full_classical_vs_unet.png)
 
@@ -68,7 +85,13 @@ Both methods were evaluated on the same 40 DeepCrack test images. This is an ite
 
 On the full DeepCrack test split, the full U-Net is now the strongest method across precision, recall, F1, and IoU. The classical baseline remains useful as an interpretable comparison point, but it admits more pavement texture and edge artifacts. The 40-image subset remains useful as an iteration checkpoint, while the full-split table above is the source to cite for final claims.
 
-On CRACK500, the augmented U-Net improves the U-Net baseline from F1 0.6149 to 0.6369 and from IoU 0.4743 to 0.4922. In cross-dataset DeepCrack transfer, augmentation increases recall from 0.7588 to 0.8794, but lowers precision from 0.6328 to 0.5397, indicating a more sensitive detector with more false positives.
+On the primary CRACK500 full-image classical benchmark, validation-selected
+parameters and orientation-preserving scale normalisation increase F1 from
+0.3230 to 0.5262. On the separate crop-level checkpoint, the augmented U-Net
+improves the U-Net baseline from F1 0.6149 to 0.6369 and from IoU 0.4743 to
+0.4922. In cross-dataset DeepCrack transfer, augmentation increases recall
+from 0.7588 to 0.8794, but lowers precision from 0.6328 to 0.5397, indicating
+a more sensitive detector with more false positives.
 
 ## Review Examples
 

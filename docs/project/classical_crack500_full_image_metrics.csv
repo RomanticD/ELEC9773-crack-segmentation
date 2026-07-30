@@ -1,0 +1,3 @@
+Configuration,DatasetVariant,Split,Images,Sensitivity,WindowSize,MinArea,CloseRadius,Precision,Recall,F1,IoU,FramesPerSecond
+Legacy defaults,full,test,200,0.25,25,120,1,0.233551,0.732326,0.322959,0.204440,16.585
+Validation-selected orientation-preserving,full,test,200,0.05,51,300,4,0.502095,0.637155,0.526170,0.371356,13.6465

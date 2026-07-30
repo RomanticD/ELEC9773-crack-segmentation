@@ -6,7 +6,11 @@ if nargin < 1 || isempty(cfg)
 end
 
 rng(cfg.RandomSeed, "twister");
-samples = crack.loadDataset(cfg.DatasetName, cfg.RootFolder);
+datasetVariant = "crops";
+if isfield(cfg.Evaluation, "DatasetVariant")
+    datasetVariant = string(cfg.Evaluation.DatasetVariant);
+end
+samples = crack.loadDataset(cfg.DatasetName, cfg.RootFolder, datasetVariant);
 if isfield(cfg.Evaluation, "Split") && strlength(string(cfg.Evaluation.Split)) > 0
     samples = samples(samples.Split == string(cfg.Evaluation.Split), :);
 end
@@ -16,7 +20,13 @@ if isfinite(cfg.Evaluation.MaxImages)
 end
 
 timestamp = string(datetime("now", Format="yyyyMMdd_HHmmss"));
-runName = cfg.DatasetName + "_" + cfg.Classical.Method + "_" + timestamp;
+variantSuffix = "";
+if lower(string(cfg.DatasetName)) == "crack500" && ...
+        lower(datasetVariant) == "full"
+    variantSuffix = "_full";
+end
+runName = cfg.DatasetName + "_" + cfg.Classical.Method + variantSuffix + ...
+    "_" + timestamp;
 outputDir = fullfile(cfg.OutputRoot, "classical", runName);
 predictionDir = fullfile(outputDir, "predictions");
 figureDir = fullfile(outputDir, "figures");
@@ -48,6 +58,7 @@ for i = 1:height(samples)
         PruneIterations=geometryCfg.PruneIterations);
     row = crack.metricsStructToTable(crack.mergeStructs(metrics, geometry));
     row.Dataset = samples.Dataset(i);
+    row.DatasetVariant = datasetVariant;
     row.Id = samples.Id(i);
     row.Split = samples.Split(i);
     row.ImagePath = samples.ImagePath(i);
@@ -60,8 +71,8 @@ for i = 1:height(samples)
     row.OriginalWidth = result.ScaleDetails.OriginalSize(2);
     row.WorkingHeight = result.ScaleDetails.WorkingSize(1);
     row.WorkingWidth = result.ScaleDetails.WorkingSize(2);
-    metricRows{i} = movevars(row, ["Dataset", "Id", "Split", "ImagePath", ...
-        "MaskPath"], "Before", 1);
+    metricRows{i} = movevars(row, ["Dataset", "DatasetVariant", "Id", ...
+        "Split", "ImagePath", "MaskPath"], "Before", 1);
     componentRows{i} = addComponentMetadata(components, samples, i, "Classical");
 
     if cfg.Evaluation.SavePredictions
@@ -93,6 +104,7 @@ runInfo.PredictionDir = predictionDir;
 runInfo.FigureDir = figureDir;
 runInfo.NumSamples = height(samples);
 runInfo.RunName = runName;
+runInfo.DatasetVariant = datasetVariant;
 
 end
 
