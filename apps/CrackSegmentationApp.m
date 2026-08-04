@@ -643,6 +643,13 @@ classdef CrackSegmentationApp < handle
 
         function loadBuiltInModelFromPath(app, modelPath)
             [app.DeepNet, app.DeepModelMetadata] = crack.loadDeepLearningModel(modelPath);
+            if ~isnan(app.DeepModelMetadata.CrackThreshold)
+                app.BuiltInModelThreshold = app.DeepModelMetadata.CrackThreshold;
+                app.BuiltInThreshold = app.DeepModelMetadata.CrackThreshold;
+            end
+            if strlength(app.DeepModelMetadata.InferenceMode) > 0
+                app.BuiltInInferenceMode = app.DeepModelMetadata.InferenceMode;
+            end
         end
 
         function loadCustomModelFromPath(app, modelPath)
@@ -906,6 +913,7 @@ classdef CrackSegmentationApp < handle
             datasetName = canonicalModelDatasetName(datasetName);
             deepcrackFull = string(fullfile(app.Config.ModelRoot, "unet_deepcrack_full.mat"));
             deepcrackMedium = string(fullfile(app.Config.ModelRoot, "unet_deepcrack_medium.mat"));
+            t5Crack = string(fullfile(app.Config.ModelRoot, "T5_crack_unet_v2.mat"));
             crack500Full = string(fullfile(app.Config.ModelRoot, "unet_crack500_full.mat"));
             crack500Augmented = string(fullfile(app.Config.ModelRoot, "unet_crack500_augmented.mat"));
 
@@ -913,7 +921,7 @@ classdef CrackSegmentationApp < handle
                 case "DeepCrack"
                     modelPaths = [deepcrackFull; deepcrackMedium; crack500Augmented];
                 case "CRACK500"
-                    modelPaths = [crack500Augmented; crack500Full; deepcrackFull];
+                    modelPaths = [t5Crack; crack500Augmented; crack500Full; deepcrackFull];
                 otherwise
                     modelPaths = [crack500Augmented; deepcrackFull; crack500Full; deepcrackMedium];
             end
@@ -936,7 +944,9 @@ classdef CrackSegmentationApp < handle
                 inferenceMode = "tiled";
             end
 
-            if modelName == "unet_crack500_augmented" && ...
+            if modelName == "T5_crack_unet_v2" && datasetName == "CRACK500"
+                threshold = 0.60;
+            elseif modelName == "unet_crack500_augmented" && ...
                     (datasetName == "CFD" || datasetName == "Uploaded")
                 threshold = 0.20;
             elseif modelName == "unet_deepcrack_full" && ...

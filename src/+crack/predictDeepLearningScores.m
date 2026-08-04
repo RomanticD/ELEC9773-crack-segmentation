@@ -11,14 +11,11 @@ if isfield(cfg.DeepLearning, "InferenceMode") && cfg.DeepLearning.InferenceMode 
 end
 
 originalSize = [size(I, 1), size(I, 2)];
-work = im2single(I);
-if ismatrix(work)
-    work = repmat(work, 1, 1, 3);
-end
-work = work(:,:,1:3);
-work = imresize(work, cfg.DeepLearning.ImageSize(1:2), "bilinear");
+[networkInput, displayInput] = crack.prepareDeepLearningInput(I, net);
+networkInput = imresize(networkInput, cfg.DeepLearning.ImageSize(1:2), "bilinear");
+displayInput = imresize(displayInput, cfg.DeepLearning.ImageSize(1:2), "bilinear");
 
-[labels, score, allScores] = semanticseg(work, net, ...
+[labels, score, allScores] = semanticseg(networkInput, net, ...
     Classes=cellstr(cfg.DeepLearning.ClassNames), ...
     ExecutionEnvironment=cfg.DeepLearning.ExecutionEnvironment);
 
@@ -33,6 +30,6 @@ scoreResult.CrackScore = crackScore;
 scoreResult.Labels = labels;
 scoreResult.Score = score;
 scoreResult.AllScores = allScores;
-scoreResult.ModelInput = work;
+scoreResult.ModelInput = displayInput;
 
 end

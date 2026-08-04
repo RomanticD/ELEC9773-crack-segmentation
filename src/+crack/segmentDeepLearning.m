@@ -14,6 +14,12 @@ if ischar(netOrModelPath) || isstring(netOrModelPath)
     if ~isempty(modelMetadata.ClassNames)
         cfg.DeepLearning.ClassNames = modelMetadata.ClassNames;
     end
+    if ~isnan(modelMetadata.CrackThreshold)
+        cfg.DeepLearning.CrackThreshold = modelMetadata.CrackThreshold;
+    end
+    if strlength(modelMetadata.InferenceMode) > 0
+        cfg.DeepLearning.InferenceMode = modelMetadata.InferenceMode;
+    end
 else
     net = netOrModelPath;
 end

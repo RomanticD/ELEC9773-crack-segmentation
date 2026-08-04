@@ -28,7 +28,7 @@ The GUI default model selection is now dataset-aware:
 | CFD | `unet_crack500_augmented.mat` | tiled | 0.20 |
 | Uploaded | `unet_crack500_augmented.mat` | tiled | 0.20 |
 | DeepCrack | `unet_deepcrack_full.mat` | resize | 0.35 |
-| CRACK500 | `unet_crack500_augmented.mat` | resize | 0.35 |
+| CRACK500 | `T5_crack_unet_v2.mat` (augmented/full fallback) | resize | 0.60 |
 
 ## Full CFD Evidence
 

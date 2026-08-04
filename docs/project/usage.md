@@ -126,7 +126,7 @@ run("scripts/runApp.m")
 Use the controls to choose a dataset/sample, upload a single image, upload a folder of images, run the classical model, load a trained U-Net model, run U-Net inference, and export a review figure. `CRACK500` selects derived crops and `CRACK500 Full` selects original validation/test images; each uses its matching classical profile. Changing the selected sample loads it immediately.
 
 The U-Net threshold field controls the crack probability cutoff used to convert the model score map into a binary mask.
-The app selects a dataset-aware default model and threshold when a trained model file exists. CFD and uploaded images default to tiled augmented CRACK500 inference at threshold `0.20`; DeepCrack defaults to the full DeepCrack model at threshold `0.35`; CRACK500 defaults to the augmented CRACK500 model at threshold `0.35`.
+The app selects a dataset-aware default model and threshold when a trained model file exists. CFD and uploaded images default to tiled augmented CRACK500 inference at threshold `0.20`; DeepCrack defaults to the full DeepCrack model at threshold `0.35`; CRACK500 defaults to T5 at its saved threshold `0.60`, with the augmented/full CRACK500 models retained as fallbacks when T5 is unavailable.
 Uploaded images do not need expert masks. In that case the app leaves the metrics table blank and still shows predicted masks and overlays.
 
 ## Run Tests

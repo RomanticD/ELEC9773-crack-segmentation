@@ -6,11 +6,7 @@ if nargin < 3 || isempty(cfg)
 end
 
 originalSize = [size(I, 1), size(I, 2)];
-work = im2single(I);
-if ismatrix(work)
-    work = repmat(work, 1, 1, 3);
-end
-work = work(:,:,1:3);
+[networkInput, displayInput] = crack.prepareDeepLearningInput(I, net);
 
 [tileSize, stride] = tiledInferenceGeometry(cfg);
 height = originalSize(1);
@@ -30,7 +26,7 @@ for yi = 1:numel(yStarts)
     for xi = 1:numel(xStarts)
         x1 = xStarts(xi);
         x2 = min(width, x1 + tileSize(2) - 1);
-        tile = work(y1:y2, x1:x2, :);
+        tile = networkInput(y1:y2, x1:x2, :);
         validSize = [size(tile, 1), size(tile, 2)];
 
         if validSize(1) ~= tileSize(1) || validSize(2) ~= tileSize(2)
@@ -63,7 +59,7 @@ scoreResult.CrackScore = crackScore;
 scoreResult.Labels = labelSmall;
 scoreResult.Score = scoreSmall;
 scoreResult.AllScores = allScoresSmall;
-scoreResult.ModelInput = work;
+scoreResult.ModelInput = displayInput;
 
 end
 

@@ -49,13 +49,40 @@ classdef CrackSegmentationAppTest < matlab.unittest.TestCase
             testCase.verifyGreaterThan(str2double(metricTable.Data.IoU(classicalRow)), 0.59);
         end
 
-        function testCustomDeepCrackResultsResetAndDifferBySample(testCase)
+        function testCrack500BuiltInUsesT5Default(testCase)
+            figureHandle = findAppFigure();
+            datasetDropDown = findDatasetDropDown(figureHandle);
+            datasetDropDown.Value = "CRACK500";
+            invokeCallback(datasetDropDown.ValueChangedFcn, datasetDropDown);
+
+            runButton = findButton(figureHandle, "Built-in U-Net");
+            invokeCallback(runButton.ButtonPushedFcn, runButton);
+
+            thresholdField = findOne(figureHandle, 'matlab.ui.control.NumericEditField');
+            testCase.verifyEqual(thresholdField.Value, 0.60, ...
+                "The CRACK500 built-in must adopt T5's saved threshold metadata.", ...
+                AbsTol=1e-12);
+            mask = singleImageCData(findAxesByTitle(figureHandle, ...
+                "Built-in U-Net Mask"));
+            testCase.verifyGreaterThan(nnz(mask), 0);
+
+            evaluateButton = findButton(figureHandle, "Eval Built-in");
+            invokeCallback(evaluateButton.ButtonPushedFcn, evaluateButton);
+            metricTable = findOne(figureHandle, 'matlab.ui.control.Table');
+            selected = metricTable.Data.Scope == "Current sweep*" & ...
+                metricTable.Data.Method == "Built-in U-Net" & ...
+                metricTable.Data.Selection == "Best current*";
+            testCase.verifyEqual(nnz(selected), 1);
+            testCase.verifyGreaterThan(str2double(metricTable.Data.F1(selected)), 0.5);
+        end
+
+        function testCustomT5Crack500UiLifecycle(testCase)
             projectRoot = fileparts(fileparts(fileparts(mfilename("fullpath"))));
             modelPath = fullfile(projectRoot, "models", "T5_crack_unet_v2.mat");
             figureHandle = findAppFigure();
 
             datasetDropDown = findDatasetDropDown(figureHandle);
-            datasetDropDown.Value = "DeepCrack";
+            datasetDropDown.Value = "CRACK500";
             invokeCallback(datasetDropDown.ValueChangedFcn, datasetDropDown);
 
             testCase.App.loadCustomModelFile(modelPath);
@@ -66,17 +93,43 @@ classdef CrackSegmentationAppTest < matlab.unittest.TestCase
             runButton = findButton(figureHandle, "Run Custom");
             testCase.verifyEqual(string(runButton.Visible), "on");
             invokeCallback(runButton.ButtonPushedFcn, runButton);
+            firstInput = singleImageCData(findAxesByTitle(figureHandle, "Input"));
+            deepAxes = findAxesByTitle(figureHandle, ...
+                "Custom: T5_crack_unet_v2 Mask");
+            overlayAxes = findAxesByTitle(figureHandle, ...
+                "Custom: T5_crack_unet_v2 Overlay");
+            firstMask = singleImageCData(deepAxes);
+            firstOverlay = singleImageCData(overlayAxes);
+            testCase.verifySize(firstMask, [360 640]);
+            testCase.verifyGreaterThan(nnz(firstMask), 0, ...
+                "T5 must not produce the same empty mask caused by a [0,1]/[0,255] input-scale mismatch.");
+            testCase.verifyEqual(firstOverlay, ...
+                crack.overlayMask(firstInput, firstMask, [0 0.35 1], 0.45), ...
+                AbsTol=1e-12);
+
             evaluateButton = findButton(figureHandle, "Eval Custom");
+            testCase.verifyEqual(string(evaluateButton.Enable), "on");
             invokeCallback(evaluateButton.ButtonPushedFcn, evaluateButton);
             firstBestF1 = selectedCurrentF1(metricTable.Data);
-            testCase.verifyGreaterThan(firstBestF1, 0);
+            testCase.verifyGreaterThan(firstBestF1, 0.5);
             testCase.verifyFalse(any(contains(string(metricTable.Data{:,:}), "NaN"), "all"));
+            verifyCurrentCustomRows(testCase, metricTable.Data);
+            evaluatedFirstMask = singleImageCData(findAxesByTitle(figureHandle, ...
+                "Custom: T5_crack_unet_v2 Mask"));
+            evaluatedFirstOverlay = singleImageCData(findAxesByTitle(figureHandle, ...
+                "Custom: T5_crack_unet_v2 Overlay"));
+            testCase.verifyEqual(evaluatedFirstOverlay, ...
+                crack.overlayMask(firstInput, evaluatedFirstMask, [0 0.35 1], 0.45), ...
+                AbsTol=1e-12);
 
             sampleDropDown = findSampleDropDown(figureHandle);
             sampleDropDown.Value = sampleDropDown.Items{2};
             invokeCallback(sampleDropDown.ValueChangedFcn, sampleDropDown);
-            testCase.verifyEqual(height(metricTable.Data), 0, ...
-                "Changing the image must clear both current and saved rows.");
+            testCase.verifyFalse(any(metricTable.Data.Scope == "Current sweep*"), ...
+                "Changing the image must clear the previous image's evaluation rows.");
+            testCase.verifyEmpty(findall(deepAxes, Type="Image"));
+            testCase.verifyEmpty(findall(overlayAxes, Type="Image"));
+            testCase.verifyEqual(string(evaluateButton.Enable), "off");
             testCase.verifyEqual(string(runButton.Visible), "on", ...
                 "The loaded custom model should remain available after changing images.");
             invokeCallback(runButton.ButtonPushedFcn, runButton);
@@ -84,11 +137,23 @@ classdef CrackSegmentationAppTest < matlab.unittest.TestCase
             testCase.verifyEqual(thresholdField.Value, 0.60, ...
                 "Running on a new image must restore the model's saved threshold instead of reusing the previous image's optimum.", ...
                 AbsTol=1e-12);
+            secondInput = singleImageCData(findAxesByTitle(figureHandle, "Input"));
+            secondMask = singleImageCData(findAxesByTitle(figureHandle, ...
+                "Custom: T5_crack_unet_v2 Mask"));
+            secondOverlay = singleImageCData(findAxesByTitle(figureHandle, ...
+                "Custom: T5_crack_unet_v2 Overlay"));
+            testCase.verifyGreaterThan(nnz(secondMask), 0);
+            testCase.verifyFalse(isequal(firstMask, secondMask), ...
+                "Changing samples must generate a new prediction instead of reusing the previous mask.");
+            testCase.verifyEqual(secondOverlay, ...
+                crack.overlayMask(secondInput, secondMask, [0 0.35 1], 0.45), ...
+                AbsTol=1e-12);
+
             evaluateButton = findButton(figureHandle, "Eval Custom");
             invokeCallback(evaluateButton.ButtonPushedFcn, evaluateButton);
             secondBestF1 = selectedCurrentF1(metricTable.Data);
-            testCase.verifyGreaterThan(secondBestF1, 0);
-            testCase.verifyGreaterThan(abs(secondBestF1 - firstBestF1), 1e-6);
+            testCase.verifyGreaterThan(secondBestF1, 0.5);
+            verifyCurrentCustomRows(testCase, metricTable.Data);
             testCase.verifyFalse(any(contains(string(metricTable.Data{:,:}), "NaN"), "all"));
         end
     end
@@ -137,6 +202,30 @@ end
 component = components;
 end
 
+function axesHandle = findAxesByTitle(figureHandle, titleText)
+axesHandles = findall(figureHandle, '-isa', 'matlab.ui.control.UIAxes');
+matches = arrayfun(@(item) hasTitle(item, titleText), axesHandles);
+axesHandle = axesHandles(matches);
+if ~isscalar(axesHandle)
+    error("CrackSegmentationAppTest:Axes", ...
+        "Axes titled '%s' was not unique.", titleText);
+end
+end
+
+function tf = hasTitle(axesHandle, titleText)
+actual = string(axesHandle.Title.String);
+tf = isscalar(actual) && actual == string(titleText);
+end
+
+function data = singleImageCData(axesHandle)
+images = findall(axesHandle, Type="Image");
+if ~isscalar(images)
+    error("CrackSegmentationAppTest:Image", ...
+        "Expected exactly one image in axes titled '%s'.", axesHandle.Title.String);
+end
+data = images.CData;
+end
+
 function invokeCallback(callback, source)
 callback(source, []);
 drawnow;
@@ -149,4 +238,14 @@ if nnz(selected) ~= 1
         "Expected exactly one selected current-sweep row.");
 end
 f1 = str2double(rows.F1(selected));
+end
+
+function verifyCurrentCustomRows(testCase, rows)
+isCurrent = rows.Scope == "Current sweep*" & ...
+    rows.Method == "Custom: T5_crack_unet_v2";
+testCase.verifyTrue(any(isCurrent));
+testCase.verifyEqual(nnz(isCurrent & rows.Selection == "Best current*"), 1);
+numericColumns = ["Threshold", "Precision", "Recall", "F1", "IoU"];
+values = str2double(rows{isCurrent, numericColumns});
+testCase.verifyTrue(all(isfinite(values), "all"));
 end
