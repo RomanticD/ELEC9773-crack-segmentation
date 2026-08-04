@@ -25,10 +25,10 @@ The GUI default model selection is now dataset-aware:
 
 | Dataset | Default Model | Inference | Threshold |
 |---|---|---|---:|
-| CFD | `unet_crack500_augmented.mat` | tiled | 0.20 |
-| Uploaded | `unet_crack500_augmented.mat` | tiled | 0.20 |
-| DeepCrack | `unet_deepcrack_full.mat` | resize | 0.35 |
-| CRACK500 | `T5_crack_unet_v2.mat` (augmented/full fallback) | resize | 0.60 |
+| CFD | `T5_crack_unet_v2.mat` (fallback: augmented CRACK500) | resize (fallback: tiled) | 0.60 (fallback: 0.20) |
+| Uploaded | `T5_crack_unet_v2.mat` (fallback: augmented CRACK500) | resize (fallback: tiled) | 0.60 (fallback: 0.20) |
+| DeepCrack | `T5_crack_unet_v2.mat` (fallback: full DeepCrack) | resize | 0.60 (fallback: 0.35) |
+| CRACK500 | `T5_crack_unet_v2.mat` (fallback: augmented/full CRACK500) | resize | 0.60 (fallback: 0.35) |
 
 ## Full CFD Evidence
 

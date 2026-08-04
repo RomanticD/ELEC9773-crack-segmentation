@@ -77,7 +77,7 @@ Large datasets, trained weights, generated results, and source course documents 
 
 | Required path | Purpose | Approximate size |
 |---|---|---:|
-| `models/T5_crack_unet_v2.mat` | Default CRACK500 U-Net and custom-model integration reference; the app falls back to the smaller CRACK500 models when absent. | 65.6 MiB |
+| `models/T5_crack_unet_v2.mat` | Default U-Net for all built-in datasets and custom-model integration reference; the app falls back to the smaller bundled models when absent. | 65.6 MiB |
 | `models/unet_crack500_augmented.mat` | Augmented CRACK500 U-Net; default for CFD/uploaded tiled inference. | 2.5 MiB |
 | `models/unet_crack500_full.mat` | Full CRACK500 U-Net baseline. | 2.5 MiB |
 | `models/unet_deepcrack_full.mat` | Full DeepCrack U-Net; default for DeepCrack inference. | 2.5 MiB |

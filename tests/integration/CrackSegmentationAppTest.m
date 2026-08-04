@@ -76,6 +76,18 @@ classdef CrackSegmentationAppTest < matlab.unittest.TestCase
             testCase.verifyGreaterThan(str2double(metricTable.Data.F1(selected)), 0.5);
         end
 
+        function testDeepCrackBuiltInUsesT5Default(testCase)
+            verifyT5DefaultForDataset(testCase, findAppFigure(), "DeepCrack");
+        end
+
+        function testCrack500FullBuiltInUsesT5Default(testCase)
+            verifyT5DefaultForDataset(testCase, findAppFigure(), "CRACK500 Full");
+        end
+
+        function testCfdBuiltInUsesT5Default(testCase)
+            verifyT5DefaultForDataset(testCase, findAppFigure(), "CFD");
+        end
+
         function testCustomT5Crack500UiLifecycle(testCase)
             projectRoot = fileparts(fileparts(fileparts(mfilename("fullpath"))));
             modelPath = fullfile(projectRoot, "models", "T5_crack_unet_v2.mat");
@@ -248,4 +260,20 @@ testCase.verifyEqual(nnz(isCurrent & rows.Selection == "Best current*"), 1);
 numericColumns = ["Threshold", "Precision", "Recall", "F1", "IoU"];
 values = str2double(rows{isCurrent, numericColumns});
 testCase.verifyTrue(all(isfinite(values), "all"));
+end
+
+function verifyT5DefaultForDataset(testCase, figureHandle, datasetName)
+datasetDropDown = findDatasetDropDown(figureHandle);
+datasetDropDown.Value = datasetName;
+invokeCallback(datasetDropDown.ValueChangedFcn, datasetDropDown);
+
+runButton = findButton(figureHandle, "Built-in U-Net");
+invokeCallback(runButton.ButtonPushedFcn, runButton);
+
+thresholdField = findOne(figureHandle, 'matlab.ui.control.NumericEditField');
+testCase.verifyEqual(thresholdField.Value, 0.60, ...
+    "T5 must use its saved threshold for every dataset.", AbsTol=1e-12);
+mask = singleImageCData(findAxesByTitle(figureHandle, "Built-in U-Net Mask"));
+testCase.verifyGreaterThan(nnz(mask), 0, ...
+    "T5 must produce a nonempty preview on the first sample.");
 end

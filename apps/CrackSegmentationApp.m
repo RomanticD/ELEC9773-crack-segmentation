@@ -919,11 +919,11 @@ classdef CrackSegmentationApp < handle
 
             switch string(datasetName)
                 case "DeepCrack"
-                    modelPaths = [deepcrackFull; deepcrackMedium; crack500Augmented];
+                    modelPaths = [t5Crack; deepcrackFull; deepcrackMedium; crack500Augmented];
                 case "CRACK500"
                     modelPaths = [t5Crack; crack500Augmented; crack500Full; deepcrackFull];
                 otherwise
-                    modelPaths = [crack500Augmented; deepcrackFull; crack500Full; deepcrackMedium];
+                    modelPaths = [t5Crack; crack500Augmented; deepcrackFull; crack500Full; deepcrackMedium];
             end
 
             thresholds = zeros(numel(modelPaths), 1);
@@ -939,27 +939,30 @@ classdef CrackSegmentationApp < handle
         function [threshold, inferenceMode] = modelDefaultSettings(~, modelPath, datasetName)
             [~, modelName] = fileparts(modelPath);
             datasetName = canonicalModelDatasetName(datasetName);
-            inferenceMode = "resize";
-            if datasetName == "CFD" || datasetName == "Uploaded"
-                inferenceMode = "tiled";
-            end
-
-            if modelName == "T5_crack_unet_v2" && datasetName == "CRACK500"
+            if modelName == "T5_crack_unet_v2"
+                inferenceMode = "resize";
                 threshold = 0.60;
-            elseif modelName == "unet_crack500_augmented" && ...
-                    (datasetName == "CFD" || datasetName == "Uploaded")
-                threshold = 0.20;
-            elseif modelName == "unet_deepcrack_full" && ...
-                    (datasetName == "CFD" || datasetName == "Uploaded")
-                threshold = 0.04;
-            elseif modelName == "unet_deepcrack_full"
-                threshold = 0.35;
-            elseif modelName == "unet_deepcrack_medium"
-                threshold = 0.30;
-            elseif modelName == "unet_crack500_full" || modelName == "unet_crack500_augmented"
-                threshold = 0.35;
             else
-                threshold = 0.30;
+                inferenceMode = "resize";
+                if datasetName == "CFD" || datasetName == "Uploaded"
+                    inferenceMode = "tiled";
+                end
+
+                if modelName == "unet_crack500_augmented" && ...
+                        (datasetName == "CFD" || datasetName == "Uploaded")
+                    threshold = 0.20;
+                elseif modelName == "unet_deepcrack_full" && ...
+                        (datasetName == "CFD" || datasetName == "Uploaded")
+                    threshold = 0.04;
+                elseif modelName == "unet_deepcrack_full"
+                    threshold = 0.35;
+                elseif modelName == "unet_deepcrack_medium"
+                    threshold = 0.30;
+                elseif modelName == "unet_crack500_full" || modelName == "unet_crack500_augmented"
+                    threshold = 0.35;
+                else
+                    threshold = 0.30;
+                end
             end
         end
     end

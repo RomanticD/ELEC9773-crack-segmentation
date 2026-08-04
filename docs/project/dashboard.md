@@ -35,7 +35,7 @@ and its mask, so a separate load step is not required.
 | `Preview θ` | Controls only the displayed U-Net preview. Evaluation performs its own threshold sweep. |
 | `Export` | Saves review figures under `results/app_exports`. |
 
-The app selects a dataset-aware default U-Net when the model file exists: DeepCrack uses the full DeepCrack model with threshold `0.35`; CRACK500 uses `T5_crack_unet_v2.mat` with its saved threshold `0.60` and falls back to the augmented/full CRACK500 models when T5 is absent; CFD and uploaded images use the augmented CRACK500 model with tiled inference and threshold `0.20`.
+When `T5_crack_unet_v2.mat` is available, every dataset uses it as the default U-Net with its saved threshold `0.60` and resize inference; this keeps DeepCrack, CRACK500, CRACK500 Full, CFD, and uploaded images on one model path. If T5 is absent, the previous dataset-aware models remain as fallbacks (including tiled inference for CFD and uploaded images).
 
 Inference also matches the network's learned input normalization domain. Project
 models trained from `[0,1]` single images remain in that domain, while models such
