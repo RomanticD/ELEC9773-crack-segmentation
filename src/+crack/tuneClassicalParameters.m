@@ -19,6 +19,9 @@ end
 if ~isfield(parameterGrid, "CloseRadius")
     parameterGrid.CloseRadius = cfg.Classical.CloseRadius;
 end
+if ~isfield(parameterGrid, "MinMajorAxisLength")
+    parameterGrid.MinMajorAxisLength = cfg.Classical.MinMajorAxisLength;
+end
 
 datasetVariant = "crops";
 if isfield(cfg.Evaluation, "DatasetVariant")
@@ -36,42 +39,47 @@ end
 
 numRuns = numel(parameterGrid.Sensitivity) * ...
     numel(parameterGrid.WindowSize) * numel(parameterGrid.MinArea) * ...
+    numel(parameterGrid.MinMajorAxisLength) * ...
     numel(parameterGrid.CloseRadius);
-tuningTable = table('Size', [numRuns 7], ...
-    'VariableTypes', repmat("double", 1, 7), ...
+tuningTable = table('Size', [numRuns 8], ...
+    'VariableTypes', repmat("double", 1, 8), ...
     'VariableNames', ["Sensitivity", "WindowSize", "MinArea", ...
-    "CloseRadius", "MeanF1", "MeanIoU", "MeanPredictedFraction"]);
+    "MinMajorAxisLength", "CloseRadius", "MeanF1", "MeanIoU", ...
+    "MeanPredictedFraction"]);
 
 rowIndex = 0;
 for sensitivity = parameterGrid.Sensitivity
     for windowSize = parameterGrid.WindowSize
         for minArea = parameterGrid.MinArea
-            for closeRadius = parameterGrid.CloseRadius
-                rowIndex = rowIndex + 1;
-                localCfg = cfg;
-                localCfg.Classical.SauvolaK = sensitivity;
-                localCfg.Classical.WindowSize = windowSize;
-                localCfg.Classical.MinArea = minArea;
-                localCfg.Classical.CloseRadius = closeRadius;
+            for minMajorAxisLength = parameterGrid.MinMajorAxisLength
+                for closeRadius = parameterGrid.CloseRadius
+                    rowIndex = rowIndex + 1;
+                    localCfg = cfg;
+                    localCfg.Classical.SauvolaK = sensitivity;
+                    localCfg.Classical.WindowSize = windowSize;
+                    localCfg.Classical.MinArea = minArea;
+                    localCfg.Classical.MinMajorAxisLength = minMajorAxisLength;
+                    localCfg.Classical.CloseRadius = closeRadius;
 
-                f1 = zeros(height(samples), 1);
-                iou = zeros(height(samples), 1);
-                predictedFraction = zeros(height(samples), 1);
+                    f1 = zeros(height(samples), 1);
+                    iou = zeros(height(samples), 1);
+                    predictedFraction = zeros(height(samples), 1);
 
-                for i = 1:height(samples)
-                    I = imread(samples.ImagePath(i));
-                    truth = crack.readMask(samples.MaskPath(i));
-                    result = crack.segmentClassical(I, localCfg);
-                    metrics = crack.evaluateMask(result.Mask, truth);
-                    f1(i) = metrics.F1;
-                    iou(i) = metrics.IoU;
-                    predictedFraction(i) = metrics.PredictedCrackFraction;
+                    for i = 1:height(samples)
+                        I = imread(samples.ImagePath(i));
+                        truth = crack.readMask(samples.MaskPath(i));
+                        result = crack.segmentClassical(I, localCfg);
+                        metrics = crack.evaluateMask(result.Mask, truth);
+                        f1(i) = metrics.F1;
+                        iou(i) = metrics.IoU;
+                        predictedFraction(i) = metrics.PredictedCrackFraction;
+                    end
+
+                    tuningTable(rowIndex, :) = {sensitivity, windowSize, ...
+                        minArea, minMajorAxisLength, closeRadius, ...
+                        mean(f1, "omitmissing"), mean(iou, "omitmissing"), ...
+                        mean(predictedFraction, "omitmissing")};
                 end
-
-                tuningTable(rowIndex, :) = {sensitivity, windowSize, ...
-                    minArea, closeRadius, mean(f1, "omitmissing"), ...
-                    mean(iou, "omitmissing"), ...
-                    mean(predictedFraction, "omitmissing")};
             end
         end
     end

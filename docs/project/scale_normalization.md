@@ -12,10 +12,17 @@ The default settings live in `crack.defaultConfig().Classical`:
 |---|---|
 | `ScaleNormalization` | `true` |
 | `WorkingSize` | `[480 640]` |
+| `PreserveOrientation` | `true` |
+| `PreserveAspectRatio` | `false` |
 | `ResizeMethod` | `bilinear` |
 | `MaskResizeMethod` | `nearest` |
 
 Images are resized to `[height width] = [480 640]` before grayscale conversion, Gaussian smoothing, CLAHE, thresholding, morphology, and skeleton extraction. Binary masks and skeletons are then resized back to the original image size with nearest-neighbour interpolation before comparison with ground truth.
+
+`PreserveAspectRatio=true` is available for experiments and treats
+`WorkingSize` as a bounding box, but it is disabled in the validated profiles:
+changing geometry also changes the effective window, area, and component-length
+thresholds and therefore requires separate validation.
 
 ## Recorded Metadata
 
@@ -24,6 +31,8 @@ Classical `metrics.csv` files include:
 | Column | Meaning |
 |---|---|
 | `ScaleNormalization` | Whether the image was processed at the common working size. |
+| `PreserveAspectRatio` | Whether uniform rather than independent row/column scaling was used. |
+| `MinMajorAxisLength` | Minimum component major-axis length in working pixels. |
 | `OriginalHeight`, `OriginalWidth` | Original image dimensions. |
 | `WorkingHeight`, `WorkingWidth` | Classical processing dimensions. |
 

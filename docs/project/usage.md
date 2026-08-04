@@ -24,22 +24,27 @@ run("scripts/compareClassicalMethodsCfd.m")
 
 This evaluates Sauvola, Canny, and global Otsu on all 118 CFD images and writes a comparison CSV to `results/classical_method_comparison`.
 
-## Tune CRACK500 Classical Parameters Quickly
+## Tune CRACK500 Full-Image Classical Parameters
 
 ```matlab
 run("scripts/tuneClassicalCrack500.m")
 ```
 
-This uses a small validation/test subset for iteration only. Do not use its summary metrics as final results.
+This searches all 50 original validation images, including the area and
+major-axis component filters, then evaluates the selected setting on the full
+200-image test split.
 
 ## Run Full Classical Evaluations
 
 ```matlab
 run("scripts/runClassicalDeepCrackFull.m")
+run("scripts/runClassicalCrack500Crops.m")
 run("scripts/runClassicalCrack500Full.m")
 ```
 
-These scripts evaluate every image in the selected test split and are suitable for final metrics.
+These scripts evaluate every image in the selected test split and are suitable
+for final metrics. The CRACK500 crop and original-image profiles are selected
+and reported separately.
 
 ## Train U-Net Smoke Model
 
@@ -118,7 +123,7 @@ This reuses `models/unet_deepcrack_medium.mat` and evaluates all 237 DeepCrack t
 run("scripts/runApp.m")
 ```
 
-Use the controls to choose a dataset/sample, upload a single image, upload a folder of images, run the classical model, load a trained U-Net model, run U-Net inference, and export a review figure. Changing the selected sample loads it immediately.
+Use the controls to choose a dataset/sample, upload a single image, upload a folder of images, run the classical model, load a trained U-Net model, run U-Net inference, and export a review figure. `CRACK500` selects derived crops and `CRACK500 Full` selects original validation/test images; each uses its matching classical profile. Changing the selected sample loads it immediately.
 
 The U-Net threshold field controls the crack probability cutoff used to convert the model score map into a binary mask.
 The app selects a dataset-aware default model and threshold when a trained model file exists. CFD and uploaded images default to tiled augmented CRACK500 inference at threshold `0.20`; DeepCrack defaults to the full DeepCrack model at threshold `0.35`; CRACK500 defaults to the augmented CRACK500 model at threshold `0.35`.
@@ -130,7 +135,9 @@ Uploaded images do not need expert masks. In that case the app leaves the metric
 run("scripts/runTests.m")
 ```
 
-The current tests cover dataset pairing, metric calculation, and the classical segmentation smoke path.
+The current tests cover dataset pairing, metric calculation, dataset-specific
+classical profiles, component-shape filtering, CRACK500 regression, and the App
+workflow.
 
 See `docs/project/evaluation_policy.md` for the quick-iteration versus full-evaluation rule.
 See `docs/project/inspection_metrics.md` for crack length, width, skeleton topology, and elapsed-time outputs.

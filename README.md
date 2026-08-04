@@ -132,8 +132,12 @@ run("scripts/runClassicalBaseline.m")          % full CFD evaluation
 run("scripts/compareClassicalMethodsCfd.m")   % Sauvola, Canny, and Otsu
 run("scripts/runClassicalDeepCrackFull.m")
 run("scripts/tuneClassicalCrack500.m")       % 50 full validation images
+run("scripts/runClassicalCrack500Crops.m")   % 1124 held-out test crops
 run("scripts/runClassicalCrack500Full.m")    % 200 full test images
 ```
+
+CRACK500 crops and original full images use separate validation-selected
+classical profiles; their metrics are not directly comparable.
 
 ### U-Net training and evaluation
 

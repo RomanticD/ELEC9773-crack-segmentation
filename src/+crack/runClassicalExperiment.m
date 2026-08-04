@@ -59,6 +59,7 @@ for i = 1:height(samples)
     row = crack.metricsStructToTable(crack.mergeStructs(metrics, geometry));
     row.Dataset = samples.Dataset(i);
     row.DatasetVariant = datasetVariant;
+    row.ClassicalProfile = string(cfg.Classical.ProfileName);
     row.Id = samples.Id(i);
     row.Split = samples.Split(i);
     row.ImagePath = samples.ImagePath(i);
@@ -66,11 +67,14 @@ for i = 1:height(samples)
     row.ElapsedSeconds = elapsedSeconds(i);
     row.UsedFallback = result.UsedFallback;
     row.ScaleNormalization = result.ScaleDetails.Enabled;
+    row.PreserveAspectRatio = result.ScaleDetails.PreserveAspectRatio;
+    row.MinMajorAxisLength = cfg.Classical.MinMajorAxisLength;
     row.OriginalHeight = result.ScaleDetails.OriginalSize(1);
     row.OriginalWidth = result.ScaleDetails.OriginalSize(2);
     row.WorkingHeight = result.ScaleDetails.WorkingSize(1);
     row.WorkingWidth = result.ScaleDetails.WorkingSize(2);
-    metricRows{i} = movevars(row, ["Dataset", "DatasetVariant", "Id", ...
+    metricRows{i} = movevars(row, ["Dataset", "DatasetVariant", ...
+        "ClassicalProfile", "Id", ...
         "Split", "ImagePath", "MaskPath"], "Before", 1);
     componentRows{i} = addComponentMetadata(components, samples, i, "Classical");
 
@@ -104,6 +108,7 @@ runInfo.FigureDir = figureDir;
 runInfo.NumSamples = height(samples);
 runInfo.RunName = runName;
 runInfo.DatasetVariant = datasetVariant;
+runInfo.ClassicalProfile = string(cfg.Classical.ProfileName);
 
 end
 

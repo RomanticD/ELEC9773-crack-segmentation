@@ -23,6 +23,32 @@ classdef CrackSegmentationAppTest < matlab.unittest.TestCase
     end
 
     methods (Test)
+        function testCrack500ClassicalUsesCropProfile(testCase)
+            figureHandle = findAppFigure();
+            datasetDropDown = findDatasetDropDown(figureHandle);
+            testCase.verifyTrue(any(string(datasetDropDown.Items) == "CRACK500 Full"));
+            datasetDropDown.Value = "CRACK500 Full";
+            invokeCallback(datasetDropDown.ValueChangedFcn, datasetDropDown);
+            sampleDropDown = findSampleDropDown(figureHandle);
+            testCase.verifyNumElements(sampleDropDown.Items, 250);
+            testCase.verifyTrue(contains(string(sampleDropDown.Value), " | val/"));
+            datasetDropDown.Value = "CRACK500";
+            invokeCallback(datasetDropDown.ValueChangedFcn, datasetDropDown);
+            testCase.verifyTrue(startsWith(string(sampleDropDown.Value), ...
+                "1 | train/20160222_081011_1281_721"));
+
+            runButton = findButton(figureHandle, "Classical");
+            invokeCallback(runButton.ButtonPushedFcn, runButton);
+            evaluateButton = findButton(figureHandle, "Eval Classical");
+            invokeCallback(evaluateButton.ButtonPushedFcn, evaluateButton);
+            metricTable = findOne(figureHandle, 'matlab.ui.control.Table');
+            classicalRow = metricTable.Data.Method == "Classical";
+
+            testCase.verifyEqual(nnz(classicalRow), 1);
+            testCase.verifyGreaterThan(str2double(metricTable.Data.F1(classicalRow)), 0.74);
+            testCase.verifyGreaterThan(str2double(metricTable.Data.IoU(classicalRow)), 0.59);
+        end
+
         function testCustomDeepCrackResultsResetAndDifferBySample(testCase)
             projectRoot = fileparts(fileparts(fileparts(mfilename("fullpath"))));
             modelPath = fullfile(projectRoot, "models", "T5_crack_unet_v2.mat");

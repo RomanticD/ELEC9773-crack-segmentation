@@ -17,14 +17,17 @@ The dashboard supports two workflows:
 | Built-in datasets | `Dataset`, `Sample` | Available for CFD, DeepCrack, and CRACK500 samples | Precision, recall, F1, and IoU are shown after segmentation |
 | User images | `Image` or `Folder` | Optional, not required | Metrics are blank when no expert mask is available |
 
-Changing the selected sample immediately loads that image and its mask, so a separate load step is not required.
+`CRACK500` exposes the derived crops; `CRACK500 Full` exposes the original
+validation/test images. Each selection applies its separately validated
+classical profile. Changing the selected sample immediately loads that image
+and its mask, so a separate load step is not required.
 `Image` loads a single pavement image. `Folder` recursively loads a batch of supported image files (`jpg`, `jpeg`, `png`, `tif`, `tiff`, `bmp`) into the sample dropdown so each frame can be inspected with the same algorithms.
 
 ## Segmentation Controls
 
 | Control | Purpose |
 |---|---|
-| `Classical` | Runs the scale-normalized Sauvola/morphology/skeleton pipeline directly; no model is required. |
+| `Classical` | Runs the dataset-aware, scale-normalized adaptive-threshold/morphology pipeline directly; no model is required. |
 | `Built-in U-Net` | Runs the dataset-aware model bundled with the project. |
 | `Load Custom...` | Selects a trained custom U-Net `.mat` model; loading does not run inference. |
 | `Run Custom` | Appears only after a custom model loads successfully and runs that model independently of the built-in U-Net. |
@@ -33,6 +36,10 @@ Changing the selected sample immediately loads that image and its mask, so a sep
 | `Export` | Saves review figures under `results/app_exports`. |
 
 The app selects a dataset-aware default U-Net when the model file exists: DeepCrack uses the full DeepCrack model with threshold `0.35`; CRACK500 uses the augmented CRACK500 model with threshold `0.35`; CFD and uploaded images use the augmented CRACK500 model with tiled inference and threshold `0.20`.
+
+The Classical control also selects a dataset-aware profile. The status text and
+mask title identify `crack500-crops-v2` or `crack500-full-v2`, preventing crop
+parameters from being applied accidentally to original images.
 
 ## Output Views
 

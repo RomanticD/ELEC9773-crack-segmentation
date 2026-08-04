@@ -6,16 +6,19 @@
 2. Smooth with `imgaussfilt`.
 3. Apply local contrast normalization with `adapthisteq`.
 4. Segment dark cracks using adaptive thresholding through `adaptthresh` and `imbinarize`.
-5. Remove small components with `bwareaopen`.
+5. Remove components below the configured area and optional major-axis length.
 6. Close small gaps with `imclose`.
 7. Extract and prune skeletons using `bwmorph`.
 8. Evaluate mask predictions against expert labels.
 
-The tuned default parameters are stored in `crack.defaultConfig`:
+The generic baseline parameters are stored in `crack.defaultConfig`.
+Dataset-specific profiles may override them without changing the defaults used
+by the other datasets:
 
 | Parameter | Value |
 |---|---:|
 | Gaussian sigma | 1.2 |
+| Enhancement blend | 0.85 |
 | CLAHE tiles | 8 by 8 |
 | Adaptive sensitivity | 0.25 |
 | Scale normalization | enabled |
@@ -23,6 +26,7 @@ The tuned default parameters are stored in `crack.defaultConfig`:
 | Preserve portrait/landscape orientation | enabled |
 | Adaptive window | 25 |
 | Minimum area | 120 |
+| Minimum major-axis length | 0 (disabled) |
 | Close radius | 1 |
 | Skeleton spur pruning | 6 |
 
@@ -52,40 +56,66 @@ The baseline deliberately favors crack continuity over very high precision. It c
 
 Batch runs now also write skeleton geometry to `geometry_components.csv`, including component length, mean width, orientation, branch points, and endpoints. The aggregate geometry fields are included in `summary.csv`.
 
-## CRACK500 Primary Full-Image Benchmark
+## CRACK500 Dataset-Specific Profiles
 
-The original project description defines CRACK500 as the primary benchmark and
-requires scale normalisation of the original high-resolution images. Earlier
-runs used the 1124 training/evaluation crops from `test.txt`; those patch-level
-results remain useful for the U-Net training workflow but are not the primary
-classical benchmark.
+CRACK500 is exposed in two representations: the 1124 derived held-out test
+crops listed by the crop split and the 200 original held-out test images. They
+have different image statistics and component scales, so the classical method
+uses a separately selected profile for each representation. Crop and
+original-image metrics are **not directly comparable** and must not be placed in
+a table that implies a head-to-head method comparison.
 
-The classical benchmark now loads all 50 original validation images from
-`valdata/valdata` and all 200 held-out original test images from
-`testdata/testdata`. Portrait inputs use a 640-by-480 working array and
-landscape inputs use 480-by-640, avoiding the former orientation distortion.
+Both profiles preserve input orientation during scale normalisation. The crop
+profile reduces aggregate-texture enhancement before thresholding. The
+full-image profile retains the default preprocessing and adds a minimum
+major-axis filter after area filtering and before closing, which suppresses
+compact road texture while retaining elongated crack components.
 
-Parameters selected on the complete validation set:
+| Parameter | `crack500-crops-v2` | `crack500-full-v2` |
+|---|---:|---:|
+| Gaussian sigma | 2.0 | 1.2 (default) |
+| Enhancement blend | 0.50 | 0.85 (default) |
+| Adaptive sensitivity (`SauvolaK`) | 0.20 | 0.05 |
+| Adaptive window | 125 | 51 |
+| Minimum area | 1500 | 100 |
+| Minimum major-axis length | 0 (disabled) | 60 |
+| Close radius | 4 | 4 |
 
-| Parameter | Selected value |
-|---|---:|
-| Adaptive sensitivity | 0.05 |
-| Adaptive window | 51 |
-| Minimum area | 300 |
-| Close radius | 4 |
+Parameters were selected using ground truth from the complete validation split
+only. The held-out test split was then evaluated once with the fixed profile.
+All values below are macro means over images.
 
-Held-out full-image test result:
+Validation records used for profile selection:
 
-| Configuration | Images | Precision | Recall | F1 | IoU |
+| Representation | Images | Precision | Recall | F1 | IoU |
 |---|---:|---:|---:|---:|---:|
-| Legacy defaults | 200 | 0.2336 | 0.7323 | 0.3230 | 0.2044 |
-| Validation-selected, orientation-preserving | 200 | 0.5021 | 0.6372 | 0.5262 | 0.3714 |
+| Derived crops | 348 | 0.591503 | 0.530447 | 0.523032 | 0.381490 |
+| Original full images | 50 | 0.622218 | 0.667164 | 0.612952 | 0.460663 |
 
-The optimized pipeline improves mean F1 by 0.2032 absolute (62.9% relative)
-and mean IoU by 0.1669 absolute. The final reproducible run is
-`results/classical/CRACK500_sauvola_full_20260730_202954`.
-Generated results remain local by policy; the compact tracked metric record is
-in `classical_crack500_full_image_metrics.csv`.
+Held-out crop test result (1124 crops):
+
+| Configuration | Precision | Recall | F1 | IoU |
+|---|---:|---:|---:|---:|
+| Previous crop profile | 0.447867 | 0.400207 | 0.382847 | 0.255043 |
+| `crack500-crops-v2` | 0.464446 | 0.477671 | 0.432386 | 0.295678 |
+
+Held-out original-image test result (200 images):
+
+| Configuration | Precision | Recall | F1 | IoU |
+|---|---:|---:|---:|---:|
+| Previous full-image profile | 0.502095 | 0.637155 | 0.526170 | 0.371356 |
+| `crack500-full-v2` | 0.573215 | 0.603210 | 0.555324 | 0.401188 |
+
+On the screenshot's training crop, the crop profile changes F1 from 0.2635 to
+0.7564 and IoU from 0.1518 to 0.6082. This is a useful qualitative regression
+check for the texture false-positive failure mode, but it is a **training-sample
+diagnostic, not validation or test evidence**, and must not be reported as
+held-out performance.
+
+Generated results remain local by policy. The compact tracked record, including
+profile parameters, validation selection results, held-out test results, and the
+non-reportable diagnostic row, is in
+`classical_crack500_full_image_metrics.csv`.
 
 ## Classical Method Comparison
 

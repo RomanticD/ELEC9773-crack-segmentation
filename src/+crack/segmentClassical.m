@@ -35,7 +35,24 @@ if classicalCfg.OpenRadius > 0
     end
 end
 
-if classicalCfg.MinArea > 1
+componentFilterFallback = false;
+if classicalCfg.MinMajorAxisLength > 0
+    if exist("bwconncomp", "file") == 2 && exist("regionprops", "file") == 2
+        components = bwconncomp(mask, 8);
+        properties = regionprops(components, "Area", "MajorAxisLength");
+        keep = [properties.Area] >= max(1, classicalCfg.MinArea) & ...
+            [properties.MajorAxisLength] >= classicalCfg.MinMajorAxisLength;
+        mask = false(size(mask));
+        keptPixels = components.PixelIdxList(keep);
+        if ~isempty(keptPixels)
+            mask(vertcat(keptPixels{:})) = true;
+        end
+    else
+        mask = crack.internal.filterComponents(mask, classicalCfg.MinArea, ...
+            classicalCfg.MinMajorAxisLength);
+        componentFilterFallback = true;
+    end
+elseif classicalCfg.MinArea > 1
     if exist("bwareaopen", "file") == 2
         mask = bwareaopen(mask, classicalCfg.MinArea);
     else
@@ -74,7 +91,8 @@ result.WorkingMask = mask;
 result.WorkingSkeleton = logical(skeleton);
 result.WorkingPrunedSkeleton = logical(pruned);
 result.UsedFallback = pre.UsedFallback || exist("bwmorph", "file") ~= 2 || ...
-    exist("bwareaopen", "file") ~= 2 || scaleDetails.UsedFallback;
+    exist("bwareaopen", "file") ~= 2 || scaleDetails.UsedFallback || ...
+    componentFilterFallback;
 
 end
 
@@ -106,12 +124,15 @@ details = struct();
 details.Enabled = logical(cfg.ScaleNormalization);
 details.OriginalSize = originalSize;
 details.WorkingSize = originalSize;
+details.RequestedWorkingSize = cfg.WorkingSize;
 details.ResizeMethod = string(cfg.ResizeMethod);
 details.MaskResizeMethod = string(cfg.MaskResizeMethod);
 details.PreserveOrientation = logical(cfg.PreserveOrientation);
+details.PreserveAspectRatio = logical(cfg.PreserveAspectRatio);
 details.OrientationAdjusted = false;
 details.Resized = false;
 details.UsedFallback = false;
+details.ScaleFactor = [1 1];
 
 if ~details.Enabled
     workImage = I;
@@ -125,7 +146,13 @@ if details.PreserveOrientation && originalIsPortrait ~= targetIsPortrait
     targetSize = fliplr(targetSize);
     details.OrientationAdjusted = true;
 end
+details.RequestedWorkingSize = targetSize;
+if details.PreserveAspectRatio
+    uniformScale = min(double(targetSize) ./ double(originalSize));
+    targetSize = max(1, round(double(originalSize) .* uniformScale));
+end
 details.WorkingSize = targetSize;
+details.ScaleFactor = double(targetSize) ./ double(originalSize);
 details.Resized = ~isequal(originalSize, targetSize);
 if ~details.Resized
     workImage = I;

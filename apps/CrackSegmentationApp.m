@@ -27,15 +27,19 @@ classdef CrackSegmentationApp < handle
 
         Config
         Samples table
+        SampleKeys string
         UploadedSamples table
         CurrentImage
         CurrentTruth
+        CurrentSampleId string = ""
+        CurrentSampleExportStem string = ""
         ClassicalResult
         DeepResult
         CustomResult
         DisplayedDeepResult
         DisplayedDeepMethod string = ""
         ClassicalElapsedSeconds double = NaN
+        ClassicalProfileName string = "baseline-v1"
         BuiltInElapsedSeconds double = NaN
         CustomElapsedSeconds double = NaN
         DisplayedDeepElapsedSeconds double = NaN
@@ -113,7 +117,7 @@ classdef CrackSegmentationApp < handle
             datasetLabel.Layout.Row = 1;
             datasetLabel.Layout.Column = 1;
             app.DatasetDropDown = uidropdown(app.ControlGrid, ...
-                Items=["CFD", "DeepCrack", "CRACK500"], ...
+                Items=["CFD", "DeepCrack", "CRACK500", "CRACK500 Full"], ...
                 Value="CFD", ...
                 ValueChangedFcn=@(~,~) datasetChanged(app));
             app.DatasetDropDown.Layout.Row = 1;
@@ -286,13 +290,19 @@ classdef CrackSegmentationApp < handle
             app.Config.DeepLearning.ModelFile = "";
         end
 
-        function loadDataset(app, datasetName)
-            app.Config.DatasetName = string(datasetName);
-            app.Samples = crack.loadDataset(datasetName, app.Config.RootFolder);
-            app.SampleDropDown.Items = cellstr(app.Samples.Id);
-            app.SampleDropDown.Value = app.SampleDropDown.Items{1};
+        function loadDataset(app, datasetSelection)
+            [datasetName, datasetVariant] = resolveDatasetSelection(datasetSelection);
+            [app.Config, profile] = crack.applyClassicalProfile( ...
+                app.Config, datasetName, datasetVariant);
+            app.ClassicalProfileName = profile.Name;
+            samples = crack.loadDataset(datasetName, app.Config.RootFolder, ...
+                datasetVariant);
+            configureSampleChoices(app, samples);
             configureDefaultModel(app, datasetName);
-            setStatus(app, "Loaded " + datasetName + " samples");
+            app.RunClassicalButton.Tooltip = "Run " + profile.Name + ...
+                " classical segmentation (no model required)";
+            setStatus(app, "Loaded " + string(datasetSelection) + ...
+                " samples with " + profile.Name);
         end
 
         function loadUploadedSamples(app)
@@ -300,17 +310,26 @@ classdef CrackSegmentationApp < handle
                 setStatus(app, "No uploaded images. Use Image or Folder first.");
                 return
             end
-            app.Config.DatasetName = "Uploaded";
-            app.Samples = app.UploadedSamples;
-            app.SampleDropDown.Items = cellstr(app.Samples.Id);
-            app.SampleDropDown.Value = app.SampleDropDown.Items{1};
+            [app.Config, profile] = crack.applyClassicalProfile( ...
+                app.Config, "Uploaded", "crops");
+            app.ClassicalProfileName = profile.Name;
+            configureSampleChoices(app, app.UploadedSamples);
             configureDefaultModel(app, "Uploaded");
             setStatus(app, "Loaded uploaded image batch");
         end
 
         function loadCurrentSample(app)
-            sampleId = string(app.SampleDropDown.Value);
-            row = app.Samples(app.Samples.Id == sampleId, :);
+            sampleKey = string(app.SampleDropDown.Value);
+            sampleIndex = find(app.SampleKeys == sampleKey, 1);
+            if isempty(sampleIndex)
+                error("CrackSegmentationApp:UnknownSample", ...
+                    "The selected sample is not available.");
+            end
+            row = app.Samples(sampleIndex, :);
+            sampleId = row.Id(1);
+            app.CurrentSampleId = sampleId;
+            app.CurrentSampleExportStem = string(sampleIndex) + "_" + ...
+                row.Split(1) + "_" + sampleId;
             app.CurrentImage = imread(row.ImagePath(1));
             if strlength(row.MaskPath(1)) > 0 && isfile(row.MaskPath(1))
                 app.CurrentTruth = crack.readMask(row.MaskPath(1));
@@ -387,10 +406,19 @@ classdef CrackSegmentationApp < handle
                 app.DatasetDropDown.Items = cellstr([items; "Uploaded"]);
             end
             app.DatasetDropDown.Value = "Uploaded";
-            app.Samples = app.UploadedSamples;
-            app.SampleDropDown.Items = cellstr(app.Samples.Id);
-            app.SampleDropDown.Value = app.SampleDropDown.Items{1};
+            [app.Config, profile] = crack.applyClassicalProfile( ...
+                app.Config, "Uploaded", "crops");
+            app.ClassicalProfileName = profile.Name;
+            configureSampleChoices(app, app.UploadedSamples);
             configureDefaultModel(app, "Uploaded");
+        end
+
+        function configureSampleChoices(app, samples)
+            app.Samples = samples;
+            rowNumbers = string((1:height(samples))');
+            app.SampleKeys = rowNumbers + " | " + samples.Split + "/" + samples.Id;
+            app.SampleDropDown.Items = cellstr(app.SampleKeys);
+            app.SampleDropDown.Value = app.SampleDropDown.Items{1};
         end
 
         function showGroundTruth(app)
@@ -412,7 +440,8 @@ classdef CrackSegmentationApp < handle
             app.ClassicalResult = crack.segmentClassical(app.CurrentImage, app.Config);
             app.ClassicalElapsedSeconds = toc;
             imshow(app.ClassicalResult.Mask, Parent=app.ClassicalAxes);
-            title(app.ClassicalAxes, "Classical Mask");
+            title(app.ClassicalAxes, "Classical Mask (" + ...
+                app.ClassicalProfileName + ")", Interpreter="none");
             imshow(crack.overlayMask(app.CurrentImage, app.ClassicalResult.Mask), ...
                 Parent=app.OverlayAxes);
             title(app.OverlayAxes, "Classical Overlay");
@@ -422,8 +451,8 @@ classdef CrackSegmentationApp < handle
             updateMetrics(app);
             updateEvaluateButton(app);
             setStatus(app, sprintf( ...
-                "Classical segmentation complete in %.1f ms. Press Eval Classical to add its metrics.", ...
-                1000 * app.ClassicalElapsedSeconds));
+                "%s complete in %.1f ms. Press Eval Classical to add its metrics.", ...
+                char(app.ClassicalProfileName), 1000 * app.ClassicalElapsedSeconds));
         end
 
         function loadCustomModel(app)
@@ -575,7 +604,7 @@ classdef CrackSegmentationApp < handle
                 refreshDisplayedDeepResult(app);
             end
             updateMetrics(app);
-            sampleId = string(app.SampleDropDown.Value);
+            sampleId = app.CurrentSampleId;
             setStatus(app, "Evaluated " + methodName + " only for " + sampleId + ...
                 ". Its selected row is pinned at the top; other methods are unchanged. " + ...
                 "Current sweeps use this sample's ground truth for diagnosis, not held-out validation.");
@@ -746,7 +775,8 @@ classdef CrackSegmentationApp < handle
             ylim(app.ComparisonAxes, [0 1]);
             grid(app.ComparisonAxes, "on");
             ylabel(app.ComparisonAxes, "Score");
-            classicalLabel = "Classical " + string(app.Config.Classical.Method);
+            classicalLabel = "Classical " + string(app.Config.Classical.Method) + ...
+                " (" + app.ClassicalProfileName + ")";
             legend(app.ComparisonAxes, handles, [classicalLabel, app.DisplayedDeepMethod], ...
                 Location="southoutside", Interpreter="none");
             runtimeText = "Runtime: " + formatMilliseconds(app.ClassicalElapsedSeconds) + ...
@@ -846,7 +876,7 @@ classdef CrackSegmentationApp < handle
             if ~isfolder(outputDir)
                 mkdir(outputDir);
             end
-            sampleId = string(app.SampleDropDown.Value);
+            sampleId = app.CurrentSampleExportStem;
             outputPath = fullfile(outputDir, sampleId + "_classical_app_review.png");
             crack.createReviewFigure(app.CurrentImage, app.CurrentTruth, ...
                 app.ClassicalResult, outputPath, "App export " + sampleId);
@@ -873,6 +903,7 @@ classdef CrackSegmentationApp < handle
         end
 
         function candidates = defaultModelCandidates(app, datasetName)
+            datasetName = canonicalModelDatasetName(datasetName);
             deepcrackFull = string(fullfile(app.Config.ModelRoot, "unet_deepcrack_full.mat"));
             deepcrackMedium = string(fullfile(app.Config.ModelRoot, "unet_deepcrack_medium.mat"));
             crack500Full = string(fullfile(app.Config.ModelRoot, "unet_crack500_full.mat"));
@@ -899,7 +930,7 @@ classdef CrackSegmentationApp < handle
 
         function [threshold, inferenceMode] = modelDefaultSettings(~, modelPath, datasetName)
             [~, modelName] = fileparts(modelPath);
-            datasetName = string(datasetName);
+            datasetName = canonicalModelDatasetName(datasetName);
             inferenceMode = "resize";
             if datasetName == "CFD" || datasetName == "Uploaded"
                 inferenceMode = "tiled";
@@ -1059,6 +1090,27 @@ ids = matlab.lang.makeUniqueStrings(ids);
 samples = table(repmat("Uploaded", numel(imagePaths), 1), string(ids(:)), ...
     imagePaths, strings(numel(imagePaths), 1), repmat("custom", numel(imagePaths), 1), ...
     'VariableNames', ["Dataset", "Id", "ImagePath", "MaskPath", "Split"]);
+end
+
+function [datasetName, datasetVariant] = resolveDatasetSelection(selection)
+selection = string(selection);
+if selection == "CRACK500 Full"
+    datasetName = "CRACK500";
+    datasetVariant = "full";
+elseif selection == "CRACK500"
+    datasetName = "CRACK500";
+    datasetVariant = "crops";
+else
+    datasetName = selection;
+    datasetVariant = "crops";
+end
+end
+
+function datasetName = canonicalModelDatasetName(datasetName)
+datasetName = string(datasetName);
+if startsWith(datasetName, "CRACK500")
+    datasetName = "CRACK500";
+end
 end
 
 function imagePaths = listImageFiles(folder)

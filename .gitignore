@@ -34,6 +34,7 @@ codegen/
 
 # Locally generated report/build artifacts
 /assignment1_report_artifacts/
+/Poster/
 *.inspect.ndjson
 
 # Archives and separately distributed binary assets

@@ -1,3 +1,9 @@
-Configuration,DatasetVariant,Split,Images,Sensitivity,WindowSize,MinArea,CloseRadius,Precision,Recall,F1,IoU
-Legacy defaults,full,test,200,0.25,25,120,1,0.233551,0.732326,0.322959,0.204440
-Validation-selected orientation-preserving,full,test,200,0.05,51,300,4,0.502095,0.637155,0.526170,0.371356
+Profile,DatasetVariant,Split,Images,Sample,Aggregation,GaussianSigma,EnhancementBlend,SauvolaK,WindowSize,MinArea,MinMajorAxisLength,CloseRadius,Precision,Recall,F1,IoU,EvaluationRole
+previous-crop-profile,crops,test,1124,,macro,1.2,0.85,0.15,101,1500,0,1,0.447867,0.400207,0.382847,0.255043,previous-heldout-test
+crack500-crops-v2,crops,val,348,,macro,2.0,0.50,0.20,125,1500,0,4,0.591503,0.530447,0.523032,0.381490,validation-selection
+crack500-crops-v2,crops,test,1124,,macro,2.0,0.50,0.20,125,1500,0,4,0.464446,0.477671,0.432386,0.295678,heldout-test
+generic-default,crops,train,1,20160222_081011_1281_721,single,1.2,0.85,0.25,25,120,0,1,,,0.263500,0.151800,training-diagnostic-not-reportable
+crack500-crops-v2,crops,train,1,20160222_081011_1281_721,single,2.0,0.50,0.20,125,1500,0,4,,,0.756400,0.608200,training-diagnostic-not-reportable
+previous-full-image,full,test,200,,macro,1.2,0.85,0.05,51,300,0,4,0.502095,0.637155,0.526170,0.371356,previous-heldout-test
+crack500-full-v2,full,val,50,,macro,1.2,0.85,0.05,51,100,60,4,0.622218,0.667164,0.612952,0.460663,validation-selection
+crack500-full-v2,full,test,200,,macro,1.2,0.85,0.05,51,100,60,4,0.573215,0.603210,0.555324,0.401188,heldout-test

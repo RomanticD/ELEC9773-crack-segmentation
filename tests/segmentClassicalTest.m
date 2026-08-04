@@ -38,5 +38,39 @@ classdef segmentClassicalTest < matlab.unittest.TestCase
             testCase.verifyTrue(result.ScaleDetails.OrientationAdjusted);
             testCase.verifySize(result.Mask, [160 96]);
         end
+
+        function testOptionalAspectRatioPreservation(testCase)
+            cfg = crack.defaultConfig(fileparts(fileparts(mfilename("fullpath"))));
+            cfg.Classical.PreserveAspectRatio = true;
+            I = 0.65 .* ones(128, 128, 3);
+            I(62:66, 20:108, :) = 0.05;
+
+            result = crack.segmentClassical(I, cfg);
+
+            testCase.verifyEqual(result.ScaleDetails.RequestedWorkingSize, [480 640]);
+            testCase.verifyEqual(result.ScaleDetails.WorkingSize, [480 480]);
+            testCase.verifyEqual(result.ScaleDetails.ScaleFactor, [3.75 3.75], ...
+                AbsTol=1e-12);
+            testCase.verifySize(result.Mask, [128 128]);
+        end
+
+        function testMajorAxisFilterRejectsShortWideTexture(testCase)
+            cfg = crack.defaultConfig(fileparts(fileparts(mfilename("fullpath"))));
+            cfg.Classical.Method = "otsu";
+            cfg.Classical.ScaleNormalization = false;
+            cfg.Classical.MinArea = 1;
+            cfg.Classical.MinMajorAxisLength = 60;
+            cfg.Classical.CloseRadius = 0;
+            cfg.Preprocess.GaussianSigma = 0.5;
+            cfg.Preprocess.EnhancementBlend = 0;
+            I = ones(128, 128, 3);
+            I(22:25, 12:112, :) = 0;
+            I(75:94, 75:94, :) = 0;
+
+            result = crack.segmentClassical(I, cfg);
+
+            testCase.verifyGreaterThan(nnz(result.Mask(18:29, 8:116)), 0);
+            testCase.verifyEqual(nnz(result.Mask(70:99, 70:99)), 0);
+        end
     end
 end

@@ -9,12 +9,14 @@ cfg.Evaluation.Split = "val";
 cfg.Evaluation.DatasetVariant = "full";
 cfg.Evaluation.MaxImages = inf;
 cfg.Evaluation.NumReviewFigures = 0;
+[cfg, ~] = crack.applyClassicalProfile(cfg, "CRACK500", "full");
 
 parameterGrid = struct();
-parameterGrid.Sensitivity = [0.05 0.08 0.10 0.12 0.15];
-parameterGrid.WindowSize = [51 101];
-parameterGrid.MinArea = [300 600 1000];
-parameterGrid.CloseRadius = [1 4 8];
+parameterGrid.Sensitivity = [0.05 0.08 0.10];
+parameterGrid.WindowSize = [35 51 75];
+parameterGrid.MinArea = [60 100 200];
+parameterGrid.MinMajorAxisLength = [40 60 80];
+parameterGrid.CloseRadius = [2 4 6];
 
 [tuningTable, bestRow] = crack.tuneClassicalParameters(cfg, parameterGrid);
 
@@ -34,6 +36,7 @@ testCfg.Evaluation.NumReviewFigures = 4;
 testCfg.Classical.SauvolaK = bestRow.Sensitivity;
 testCfg.Classical.WindowSize = bestRow.WindowSize;
 testCfg.Classical.MinArea = bestRow.MinArea;
+testCfg.Classical.MinMajorAxisLength = bestRow.MinMajorAxisLength;
 testCfg.Classical.CloseRadius = bestRow.CloseRadius;
 
 [~, summaryTable, runInfo] = crack.runClassicalExperiment(testCfg);
@@ -41,8 +44,9 @@ testCfg.Classical.CloseRadius = bestRow.CloseRadius;
 disp(tuningTable(1:min(12, height(tuningTable)), :));
 disp(summaryTable);
 fprintf("Best validation parameters: sensitivity=%.2f, window=%d, " + ...
-    "minArea=%d, closeRadius=%d\n", bestRow.Sensitivity, ...
-    bestRow.WindowSize, bestRow.MinArea, bestRow.CloseRadius);
+    "minArea=%d, minMajorAxis=%g, closeRadius=%d\n", ...
+    bestRow.Sensitivity, bestRow.WindowSize, bestRow.MinArea, ...
+    bestRow.MinMajorAxisLength, bestRow.CloseRadius);
 fprintf("Full-image tuning used all validation and test images.\n");
 fprintf("Tuning table: %s\n", outputPath);
 fprintf("Full CRACK500 test evaluation: %s\n", runInfo.OutputDir);
